@@ -15,44 +15,7 @@ git clone https://github.com/davindakhrisna/algorithm-complexity-analysis.git
 cd algorithm-complexity-analysis
 ```
 
-### Option A — Nix + direnv (Linux, recommended)
-
-The repo's `flake.nix` provides Python 3.14.7, uv, ruff, pyright, and black.
-
-1. Install Nix with flakes enabled:
-
-   ```bash
-   curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | sh -s -- install
-   ```
-
-2. Install direnv and add its shell hook:
-
-   ```bash
-   sudo apt install direnv   # Debian/Ubuntu; use your distro's package manager otherwise
-   ```
-
-   ```bash
-   echo 'eval "$(direnv hook bash)"' >> ~/.bashrc   # bash
-   echo 'eval "$(direnv hook zsh)"' >> ~/.zshrc     # zsh
-   ```
-
-   Restart your shell afterwards.
-
-3. Allow direnv:
-
-   ```bash
-   direnv allow
-   ```
-
-   This creates and activates `.direnv/venv` with Python 3.14.7.
-
-4. Install the pinned dependencies:
-
-   ```bash
-   uv pip install -r requirements.txt
-   ```
-
-### Option B — Python + uv only (any OS)
+### Python + uv only (any OS)
 
 Use this on macOS or Windows, or if you do not want Nix.
 
