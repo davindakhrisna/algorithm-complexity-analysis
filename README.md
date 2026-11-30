@@ -3,7 +3,6 @@
 ## Setup
 
 ```bash
-direnv allow
 uv pip install -r requirements.txt
 ```
 
