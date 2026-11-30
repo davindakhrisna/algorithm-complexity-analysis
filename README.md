@@ -1,11 +1,5 @@
 # Algorithm Complexity Analysis
 
-## Requirements
-
-- CPython **3.14.7** (see [Python version](#python-version))
-- [uv](https://docs.astral.sh/uv/)
-- About 400 MB of free disk space for the cache and output CSV
-
 ## Setup
 
 Clone the repository and enter it:
@@ -56,20 +50,3 @@ Use this on macOS or Windows, or if you do not want Nix.
 ```bash
 python import_dataset.py
 ```
-
-The script downloads the Kaggle credit-card fraud dataset and writes `creditcard.csv`
-in the repo root (284,807 rows × 31 columns). It needs network access to `kaggle.com`;
-later runs reuse the cache in `~/.cache/croissant`.
-
-## Python version
-
-Use **CPython 3.14.7**, the version pinned by `.python-version` and provided by the
-Nix shell. Every collaborator should use this exact version.
-
-- **Python 3.11 and older: not compatible.** The pinned `networkx`, `numpy`, and
-  `scipy` require Python 3.12+.
-- **Python 3.14.1: not compatible.** `networkx` 3.7 explicitly excludes that patch
-  release.
-- **Python 3.12–3.14:** supported by the pinned packages, but use 3.14.7 so everyone
-  runs the same interpreter.
-- **Python 3.15 and newer:** untested; the pinned wheels target Python 3.12–3.14.
