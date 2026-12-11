@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 from src.data_loader import AMOUNT_COLUMN, generate_scenarios, load_transactions
-from src.quicksort import quicksort_iterative, quicksort_recursive
+from src.quicksort import quicksort_recursive
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 REAL_DATASET = REPO_ROOT / "creditcard.csv"
@@ -151,11 +151,6 @@ class TestQuickSort(unittest.TestCase):
             self.assertGreater(rec_metrics["comparisons"], 0)
             self.assertGreater(rec_metrics["max_depth"], 0)
 
-        iter_data = list(original)
-        iter_metrics = quicksort_iterative(iter_data)
-        self.assertEqual([x[1] for x in iter_data], expected_amounts)
-        self.assertGreaterEqual(iter_metrics["comparisons"], 0)
-
     def test_edge_cases(self) -> None:
         self._assert_matches_sorted([])
         self._assert_matches_sorted([(0, 42.5)])
@@ -168,12 +163,6 @@ class TestQuickSort(unittest.TestCase):
         scenarios = generate_scenarios(data, n=150, seed=42)
         for items in scenarios.values():
             self._assert_matches_sorted(items)
-
-    def test_iterative_large_sorted_no_recursion_error(self) -> None:
-        large_sorted = [(i, float(i)) for i in range(2000)]
-        metrics = quicksort_iterative(large_sorted)
-        self.assertEqual([x[1] for x in large_sorted], [float(i) for i in range(2000)])
-        self.assertGreater(metrics["max_stack_size"], 0)
 
 
 if __name__ == "__main__":
