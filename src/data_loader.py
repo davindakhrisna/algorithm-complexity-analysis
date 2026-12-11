@@ -1,5 +1,3 @@
-"""Dataset loader and benchmark scenario generator for transaction amounts."""
-
 from __future__ import annotations
 
 import csv
@@ -17,11 +15,6 @@ def load_transactions(
     csv_path: str | Path = DEFAULT_CSV_PATH,
     limit: int | None = None,
 ) -> list[Transaction]:
-    """Read a transaction CSV into (row_id, amount) pairs.
-
-    row_id is the zero-based data row index so a transaction keeps its identity
-    after sorting by amount.
-    """
     if limit is not None and limit < 0:
         raise ValueError("limit must be non-negative")
 
@@ -48,7 +41,6 @@ def generate_scenarios(
     n: int,
     seed: int = 42,
 ) -> dict[str, list[Transaction]]:
-    """Build the random, sorted, and nearly sorted scenarios of size n."""
     if n < 0:
         raise ValueError("n must be non-negative")
     if n > len(data):
