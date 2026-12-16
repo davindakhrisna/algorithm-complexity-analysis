@@ -34,3 +34,29 @@ def quicksort_recursive(arr: List[Transaction]) -> Dict[str, int]:
 
     _sort(0, len(arr) - 1, 1)
     return metrics
+
+def quicksort_iterative(arr: List[Transaction]) -> Dict[str, int]:
+    metrics = {"comparisons": 0, "max_stack_size": 0}
+
+    if len(arr) <= 1:
+        return metrics
+
+    stack: List[Tuple[int, int]] = [(0, len(arr) - 1)]
+
+    while stack:
+        if len(stack) > metrics["max_stack_size"]:
+            metrics["max_stack_size"] = len(stack)
+
+        low, high = stack.pop()
+
+        if low < high:
+            pivot_idx, comps = partition_lomuto(arr, low, high)
+            metrics["comparisons"] += comps
+
+            if pivot_idx - 1 > low:
+                stack.append((low, pivot_idx - 1))
+
+            if pivot_idx + 1 < high:
+                stack.append((pivot_idx + 1, high))
+
+    return metrics
