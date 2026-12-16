@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 from src.data_loader import AMOUNT_COLUMN, generate_scenarios, load_transactions
-from src.quicksort import quicksort_recursive
+from src.quicksort import quicksort_iterative, quicksort_recursive
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 REAL_DATASET = REPO_ROOT / "creditcard.csv"
@@ -142,14 +142,24 @@ class TestQuickSort(unittest.TestCase):
     def _assert_matches_sorted(self, original: list[tuple[int, float]]) -> None:
         expected_amounts = [x[1] for x in sorted(original, key=lambda item: item[1])]
 
-        rec_data = list(original)
-        rec_metrics = quicksort_recursive(rec_data)
-        self.assertEqual([x[1] for x in rec_data], expected_amounts)
-        self.assertGreaterEqual(rec_metrics["comparisons"], 0)
-        self.assertGreaterEqual(rec_metrics["max_depth"], 0)
-        if len(original) > 1:
-            self.assertGreater(rec_metrics["comparisons"], 0)
-            self.assertGreater(rec_metrics["max_depth"], 0)
+        for algorithm in ("recursive", "iterative"):
+            with self.subTest(algorithm=algorithm):
+                data = list(original)
+                sort = (
+                    quicksort_recursive
+                    if algorithm == "recursive"
+                    else quicksort_iterative
+                )
+                metrics = sort(data)
+                self.assertEqual([x[1] for x in data], expected_amounts)
+                self.assertGreaterEqual(metrics["comparisons"], 0)
+                stack_key = (
+                    "max_depth" if algorithm == "recursive" else "max_stack_size"
+                )
+                self.assertGreaterEqual(metrics[stack_key], 0)
+                if len(original) > 1:
+                    self.assertGreater(metrics["comparisons"], 0)
+                    self.assertGreater(metrics[stack_key], 0)
 
     def test_edge_cases(self) -> None:
         self._assert_matches_sorted([])

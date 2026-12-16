@@ -1,0 +1,360 @@
+const form = document.getElementById("benchmark-form");
+const runButton = document.getElementById("run-button");
+const errorBox = document.getElementById("error-message");
+const sizeInput = document.getElementById("size-input");
+const tableBody = document.querySelector("#result-table tbody");
+const resultMeta = document.getElementById("result-meta");
+const chart = document.getElementById("chart");
+const algorithmInputs = [
+	document.getElementById("algo-iterative"),
+	document.getElementById("algo-recursive"),
+];
+const maxSize = Number(document.body.dataset.maxSize) || 10000;
+
+const COLORS = {
+	iterative: "#2563eb",
+	recursive: "#d9485f",
+};
+
+const LABELS = {
+	iterative: "Iteratif",
+	recursive: "Rekursif",
+};
+
+const history = {
+	iterative: new Map(),
+	recursive: new Map(),
+};
+
+function showError(message) {
+	errorBox.textContent = message;
+	errorBox.hidden = false;
+}
+
+function clearError() {
+	errorBox.textContent = "";
+	errorBox.hidden = true;
+}
+
+function selectedAlgorithms() {
+	const selected = [];
+	if (document.getElementById("algo-iterative").checked) {
+		selected.push("iterative");
+	}
+	if (document.getElementById("algo-recursive").checked) {
+		selected.push("recursive");
+	}
+	return selected;
+}
+
+function formatMs(value) {
+	if (typeof value !== "number" || Number.isNaN(value)) {
+		return "-";
+	}
+	return value.toFixed(4);
+}
+
+function renderTable(results) {
+	tableBody.innerHTML = "";
+	for (const result of results) {
+		const row = document.createElement("tr");
+		const cells = [
+			LABELS[result.algorithm] || result.algorithm,
+			String(result.n),
+			formatMs(result.time_ms),
+		];
+		for (const text of cells) {
+			const cell = document.createElement("td");
+			cell.textContent = text;
+			row.appendChild(cell);
+		}
+		const statusCell = document.createElement("td");
+		statusCell.textContent = result.status;
+		if (result.status !== "OK") {
+			statusCell.className = "status-failed";
+		}
+		row.appendChild(statusCell);
+		tableBody.appendChild(row);
+	}
+}
+
+function niceMax(value) {
+	if (!Number.isFinite(value) || value <= 0) {
+		return 1;
+	}
+	const exponent = Math.floor(Math.log10(value));
+	const fraction = value / 10 ** exponent;
+	let niceFraction = 10;
+	if (fraction <= 1) niceFraction = 1;
+	else if (fraction <= 2) niceFraction = 2;
+	else if (fraction <= 5) niceFraction = 5;
+	return niceFraction * 10 ** exponent;
+}
+
+function svgEl(name, attributes) {
+	const el = document.createElementNS("http://www.w3.org/2000/svg", name);
+	for (const [key, value] of Object.entries(attributes)) {
+		el.setAttribute(key, String(value));
+	}
+	return el;
+}
+
+function renderChart() {
+	chart.innerHTML = "";
+	const width = 720;
+	const height = 340;
+	const margin = { top: 24, right: 24, bottom: 54, left: 68 };
+	const plotW = width - margin.left - margin.right;
+	const plotH = height - margin.top - margin.bottom;
+
+	const active = Object.keys(COLORS).filter(
+		(algorithm) =>
+			selectedAlgorithms().includes(algorithm) && history[algorithm].size > 0,
+	);
+	if (active.length === 0) {
+		chart.appendChild(
+			svgEl("text", {
+				x: width / 2,
+				y: height / 2,
+				class: "chart-empty",
+			}),
+		).textContent = "Belum ada data untuk digrafikkan.";
+		return;
+	}
+
+	const allPoints = active.flatMap((algorithm) =>
+		Array.from(history[algorithm].entries()).map(([n, time]) => ({
+			n,
+			time,
+		})),
+	);
+	const maxN = Math.max(...allPoints.map((p) => p.n), 1);
+	const maxTime = niceMax(Math.max(...allPoints.map((p) => p.time), 0.0001));
+
+	const x = (n) => margin.left + (n / maxN) * plotW;
+	const y = (time) => margin.top + plotH - (time / maxTime) * plotH;
+
+	const gridCount = 4;
+	for (let i = 0; i <= gridCount; i += 1) {
+		const ratio = i / gridCount;
+		const py = margin.top + plotH - ratio * plotH;
+		chart.appendChild(
+			svgEl("line", {
+				x1: margin.left,
+				y1: py,
+				x2: margin.left + plotW,
+				y2: py,
+				class: "chart-grid",
+			}),
+		);
+		const label = svgEl("text", {
+			x: margin.left - 10,
+			y: py + 4,
+			"text-anchor": "end",
+			class: "chart-label",
+		});
+		label.textContent = (maxTime * ratio).toFixed(
+			maxTime / gridCount < 0.01 ? 4 : 2,
+		);
+		chart.appendChild(label);
+	}
+
+	const xTickCount = Math.min(gridCount, Math.max(1, maxN));
+	for (let i = 0; i <= xTickCount; i += 1) {
+		const value = Math.round((maxN * i) / xTickCount);
+		const px = margin.left + (value / maxN) * plotW;
+		chart.appendChild(
+			svgEl("line", {
+				x1: px,
+				y1: margin.top,
+				x2: px,
+				y2: margin.top + plotH,
+				class: "chart-grid",
+			}),
+		);
+		const label = svgEl("text", {
+			x: px,
+			y: margin.top + plotH + 20,
+			"text-anchor": "middle",
+			class: "chart-label",
+		});
+		label.textContent = String(value);
+		chart.appendChild(label);
+	}
+
+	chart.appendChild(
+		svgEl("line", {
+			x1: margin.left,
+			y1: margin.top,
+			x2: margin.left,
+			y2: margin.top + plotH,
+			class: "chart-axis",
+		}),
+	);
+	chart.appendChild(
+		svgEl("line", {
+			x1: margin.left,
+			y1: margin.top + plotH,
+			x2: margin.left + plotW,
+			y2: margin.top + plotH,
+			class: "chart-axis",
+		}),
+	);
+
+	const xTitle = svgEl("text", {
+		x: margin.left + plotW / 2,
+		y: height - 12,
+		"text-anchor": "middle",
+		class: "chart-title",
+	});
+	xTitle.textContent = "Ukuran Input (n)";
+	chart.appendChild(xTitle);
+
+	const yTitle = svgEl("text", {
+		x: 18,
+		y: margin.top + plotH / 2,
+		"text-anchor": "middle",
+		transform: `rotate(-90 18 ${margin.top + plotH / 2})`,
+		class: "chart-title",
+	});
+	yTitle.textContent = "Waktu (ms)";
+	chart.appendChild(yTitle);
+
+	for (const algorithm of active) {
+		const points = Array.from(history[algorithm].entries())
+			.map(([n, time]) => ({ n, time }))
+			.sort((a, b) => a.n - b.n);
+		const color = COLORS[algorithm];
+		const polyline = svgEl("polyline", {
+			fill: "none",
+			stroke: color,
+			"stroke-width": 2.5,
+			"stroke-linejoin": "round",
+			"stroke-linecap": "round",
+			points: points.map((p) => `${x(p.n)},${y(p.time)}`).join(" "),
+		});
+		chart.appendChild(polyline);
+
+		for (const point of points) {
+			const circle = svgEl("circle", {
+				cx: x(point.n),
+				cy: y(point.time),
+				r: 4.5,
+				fill: color,
+				stroke: "#fffdf8",
+				"stroke-width": 1.5,
+			});
+			const title = svgEl("title", {});
+			title.textContent = `${LABELS[algorithm]} n=${point.n}: ${formatMs(
+				point.time,
+			)} ms`;
+			circle.appendChild(title);
+			chart.appendChild(circle);
+		}
+	}
+}
+
+function setFormBusy(busy) {
+	runButton.disabled = busy;
+	sizeInput.disabled = busy;
+	for (const input of algorithmInputs) {
+		input.disabled = busy;
+	}
+	document.querySelectorAll(".preset").forEach((button) => {
+		button.disabled = busy || Number(button.dataset.size) > maxSize;
+	});
+}
+
+document.querySelectorAll(".preset").forEach((button) => {
+	button.disabled = Number(button.dataset.size) > maxSize;
+	button.addEventListener("click", () => {
+		sizeInput.value = button.dataset.size;
+		clearError();
+	});
+});
+
+for (const input of algorithmInputs) {
+	input.addEventListener("change", () => {
+		clearError();
+		renderChart();
+	});
+}
+
+form.addEventListener("submit", async (event) => {
+	event.preventDefault();
+	clearError();
+
+	const algorithms = selectedAlgorithms();
+	if (algorithms.length === 0) {
+		showError("Pilih minimal satu algoritma.");
+		return;
+	}
+
+	const rawSize = sizeInput.value.trim();
+	if (rawSize === "") {
+		showError("Ukuran input n wajib diisi.");
+		return;
+	}
+	const n = Number(rawSize);
+	if (!Number.isInteger(n) || n < 1) {
+		showError("Ukuran input n harus berupa bilangan bulat minimal 1.");
+		return;
+	}
+	if (n > maxSize) {
+		showError(
+			`Ukuran input n terlalu besar; maksimal ${maxSize.toLocaleString("id-ID")}.`,
+		);
+		return;
+	}
+
+	setFormBusy(true);
+	runButton.textContent = "Menghitung...";
+
+	try {
+		const response = await fetch("/api/benchmark", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ n, algorithms }),
+		});
+		let payload = null;
+		const contentType = response.headers.get("content-type") || "";
+		if (contentType.includes("application/json")) {
+			try {
+				payload = await response.json();
+			} catch {
+				payload = null;
+			}
+		}
+		if (!response.ok) {
+			showError(
+				payload?.error ||
+					`Permintaan benchmark gagal (HTTP ${response.status}).`,
+			);
+			return;
+		}
+		if (!payload || !Array.isArray(payload.results)) {
+			showError("Respons server tidak valid (bukan JSON benchmark).");
+			return;
+		}
+
+		renderTable(payload.results);
+		const runs = Number.isInteger(payload.runs) ? payload.runs : 3;
+		resultMeta.textContent = `n=${payload.n} (median ${runs} run).`;
+
+		for (const result of payload.results) {
+			if (result.status === "OK") {
+				history[result.algorithm].set(result.n, result.time_ms);
+			} else {
+				history[result.algorithm].delete(result.n);
+			}
+		}
+		renderChart();
+	} catch {
+		showError("Tidak dapat terhubung ke server benchmark.");
+	} finally {
+		setFormBusy(false);
+		runButton.textContent = "Jalankan Benchmark";
+	}
+});
+
+renderChart();

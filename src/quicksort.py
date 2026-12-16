@@ -1,9 +1,9 @@
-from typing import Dict, List, Tuple
+from __future__ import annotations
 
-Transaction = Tuple[int, float]
+Transaction = tuple[int, float]
 
 
-def partition_lomuto(arr: List[Transaction], low: int, high: int) -> Tuple[int, int]:
+def partition_lomuto(arr: list[Transaction], low: int, high: int) -> tuple[int, int]:
     pivot_amount = arr[high][1]
     i = low - 1
     comparisons = 0
@@ -18,14 +18,13 @@ def partition_lomuto(arr: List[Transaction], low: int, high: int) -> Tuple[int, 
     return i + 1, comparisons
 
 
-def quicksort_recursive(arr: List[Transaction]) -> Dict[str, int]:
+def quicksort_recursive(arr: list[Transaction]) -> dict[str, int]:
     metrics = {"comparisons": 0, "max_depth": 0}
     if len(arr) <= 1:
         return metrics
 
     def _sort(low: int, high: int, depth: int) -> None:
-        if depth > metrics["max_depth"]:
-            metrics["max_depth"] = depth
+        metrics["max_depth"] = max(metrics["max_depth"], depth)
         if low < high:
             pivot_idx, comps = partition_lomuto(arr, low, high)
             metrics["comparisons"] += comps
@@ -35,17 +34,17 @@ def quicksort_recursive(arr: List[Transaction]) -> Dict[str, int]:
     _sort(0, len(arr) - 1, 1)
     return metrics
 
-def quicksort_iterative(arr: List[Transaction]) -> Dict[str, int]:
+
+def quicksort_iterative(arr: list[Transaction]) -> dict[str, int]:
     metrics = {"comparisons": 0, "max_stack_size": 0}
 
     if len(arr) <= 1:
         return metrics
 
-    stack: List[Tuple[int, int]] = [(0, len(arr) - 1)]
+    stack: list[tuple[int, int]] = [(0, len(arr) - 1)]
 
     while stack:
-        if len(stack) > metrics["max_stack_size"]:
-            metrics["max_stack_size"] = len(stack)
+        metrics["max_stack_size"] = max(metrics["max_stack_size"], len(stack))
 
         low, high = stack.pop()
 

@@ -2,3 +2,6 @@
 .venv/
 result
 creditcard.csv
+.pytest_cache/
+.ruff_cache/
+__pycache__/
