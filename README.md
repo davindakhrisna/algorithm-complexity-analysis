@@ -1,6 +1,6 @@
-# Quick Sort Iteratif vs Rekursif: Adu Performa di Data Transaksi
+# Perbandingan Algoritma Quick Sort Iteratif dan Rekursif pada Data Transaksi
 
-## Anggota
+## Anggota Kelompok
 
 - 10807253020 - Davinda Khrisna Adyatma
 - 108072500169 - Andrian Hidayat
@@ -10,27 +10,27 @@ Kelas IF 05-02 (VRO)
 
 ## Studi Kasus
 
-Di proyek ini kita ngurutin nominal transaksi (`Amount`) dari dataset Credit Card Fraud Detection di Kaggle. Tiap transaksi disimpan sebagai pasangan `(row_id, amount)`, terus diurutin berdasarkan `amount`. Urutan ini berguna buat bahan olah data transaksi selanjutnya, misalnya ngelompokin nominal atau nyari transaksi dengan nilai tertentu.
+Studi kasus pada penelitian ini adalah pengurutan nominal transaksi (`Amount`) dari dataset Credit Card Fraud Detection yang bersumber dari Kaggle. Setiap transaksi direpresentasikan sebagai pasangan `(row_id, amount)` dan diurutkan berdasarkan nilai `amount`. Proses pengurutan ini diperlukan sebagai dasar bagi pengolahan data transaksi lebih lanjut, misalnya pengelompokan nominal atau pencarian transaksi dengan nilai tertentu.
 
 ## Algoritma
 
-Quick Sort versi rekursif dan iteratif sama-sama pakai partisi Lomuto, dengan pivot di elemen terakhir (`arr[high]`).
+Algoritma Quick Sort, baik versi rekursif maupun iteratif, menggunakan skema partisi Lomuto dengan pivot berupa elemen terakhir (`arr[high]`).
 
-Bedanya ada di cara jalannya. Versi rekursif manggil dirinya sendiri buat sisi kiri dan kanan pivot. Versi iteratif nyimpen rentang indeks `(low, high)` ke stack eksplisit, lalu ngeprosesnya satu per satu pakai `while` sampai stack-nya kosong.
+Perbedaan keduanya terletak pada mekanisme eksekusinya. Versi rekursif memanggil dirinya sendiri untuk memproses bagian kiri dan kanan dari pivot. Versi iteratif menyimpan rentang indeks `(low, high)` ke dalam stack eksplisit, kemudian memprosesnya satu per satu menggunakan perulangan `while` hingga stack kosong.
 
 ## Grafik Running Time
 
 ![Grafik perbandingan running time](results/benchmark_chart.svg)
 
-Data lengkapnya ada di `results/benchmark_results.csv`.
+Data hasil pengujian secara lengkap tersedia pada berkas `results/benchmark_results.csv`.
 
 ## Analisis
 
-**Data acak.** Jumlah perbandingan naik sesuai $O(n \log n)$. Di `n = 500` ada 5.482 perbandingan, sedangkan di `n = 10000` jadi 362.543. Waktu eksekusi rekursif dan iteratif juga hampir sama, soalnya partisi yang dipakai identik.
+**Data acak.** Jumlah perbandingan meningkat sesuai dengan kompleksitas $O(n \log n)$. Pada `n = 500` terdapat 5.482 perbandingan, sedangkan pada `n = 10000` terdapat 362.543 perbandingan. Waktu eksekusi versi rekursif dan iteratif relatif sama karena keduanya menggunakan partisi yang identik.
 
-**Data terurut naik (`sorted_asc`).** Di sini pivot selalu jatuh ke elemen terbesar, jadi partisinya super timpang. Perbandingannya jadi $\frac{n(n-1)}{2}$, yaitu 499.500 di `n = 1000` dan 49.995.000 di `n = 10000`, alias masuk $O(n^2)$. Waktu versi iteratif ikut melonjak dari sekitar 73 ms ke 11.011 ms.
+**Data terurut naik (`sorted_asc`).** Pada kondisi ini, pivot selalu berupa elemen terbesar sehingga partisi yang dihasilkan sangat tidak seimbang. Jumlah perbandingan menjadi $\frac{n(n-1)}{2}$, yaitu 499.500 pada `n = 1000` dan 49.995.000 pada `n = 10000`, sehingga kompleksitasnya menjadi $O(n^2)$. Waktu eksekusi versi iteratif meningkat dari sekitar 73 ms menjadi 11.011 ms.
 
-**Batas rekursi.** Versi rekursif kena `RecursionError` mulai `n = 1000` di `sorted_asc`, karena kedalaman rekursinya nembus batas call stack Python. Versi iteratif aman dan tetap kelar, soalnya stack-nya disimpan di memori biasa. Di `sorted_desc` dan `nearly_sorted`, performanya juga lebih lambat dibanding data acak, tapi nggak separah `sorted_asc` (karena di dataset ini banyak nilai `Amount` yang kembar).
+**Batas rekursi.** Versi rekursif mengalami `RecursionError` mulai dari `n = 1000` pada data `sorted_asc` karena kedalaman rekursi melampaui batas call stack Python. Versi iteratif tetap dapat menyelesaikan proses pengurutan karena stack-nya disimpan pada memori biasa. Pada data `sorted_desc` dan `nearly_sorted`, kinerja algoritma juga menurun dibandingkan dengan data acak, namun tidak sebesar pada `sorted_asc` (karena pada dataset ini terdapat banyak nilai `Amount` yang sama).
 
 ## Referensi
 
@@ -38,10 +38,10 @@ Data lengkapnya ada di `results/benchmark_results.csv`.
 2. Cormen, T. H., Leiserson, C. E., Rivest, R. L., & Stein, C. Introduction to Algorithms (3rd ed.). MIT Press, 2009.
 3. Python Software Foundation. time.perf_counter. https://docs.python.org/3/library/time.html#time.perf_counter
 
-## Cara Menjalankan
+## Cara Menjalankan Program
 
 ```bash
-python import_dataset.py   # kalau creditcard.csv belum ada
+python import_dataset.py   # jalankan jika berkas creditcard.csv belum tersedia
 python -m src.benchmark
-python app.py              # buka http://127.0.0.1:5000
+python app.py              # akses melalui http://127.0.0.1:5000
 ```
