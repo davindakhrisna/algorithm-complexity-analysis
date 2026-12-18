@@ -10,7 +10,7 @@ Kelas IF 05-02 (VRO)
 
 ## Studi Kasus
 
-Studi kasus pada penelitian ini adalah pengurutan nominal transaksi (`Amount`) dari dataset Credit Card Fraud Detection yang bersumber dari Kaggle. Setiap transaksi direpresentasikan sebagai pasangan `(row_id, amount)` dan diurutkan berdasarkan nilai `amount`. Proses pengurutan ini diperlukan sebagai dasar bagi pengolahan data transaksi lebih lanjut, misalnya pengelompokan nominal atau pencarian transaksi dengan nilai tertentu.
+Studi kasus yang diambil adalah pengurutan nominal transaksi (`Amount`) dari dataset Credit Card Fraud Detection yang bersumber dari Kaggle. Setiap transaksi direpresentasikan sebagai pasangan `(row_id, amount)` dan diurutkan berdasarkan nilai `amount`. Proses pengurutan ini diperlukan sebagai dasar bagi pengolahan data transaksi lebih lanjut, misalnya pengelompokan nominal atau pencarian transaksi dengan nilai tertentu.
 
 ## Algoritma
 
