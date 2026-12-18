@@ -2,7 +2,7 @@
 
 ## Anggota Kelompok
 
-- 10807253020 - Davinda Khrisna Adyatma
+- 108072530020 - Davinda Khrisna Adyatma
 - 108072500169 - Andrian Hidayat
 - 108072530007 - Haziel Agalio Sapury
 
