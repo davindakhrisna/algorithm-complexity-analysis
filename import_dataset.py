@@ -14,13 +14,12 @@ _get = requests.get
 
 
 def _browser_get(url: str, **kwargs: object) -> requests.Response:
-    # Kaggle returns 404 to the default python-requests user agent.
     headers = {"User-Agent": BROWSER_UA, **kwargs.pop("headers", {})}
     return _get(url, headers=headers, **kwargs)
 
 
 def load() -> pd.DataFrame:
-    requests.get = _browser_get  # mlcroissant downloads the archive with requests.get
+    requests.get = _browser_get
     dataset = mlc.Dataset(_browser_get(CROISSANT_URL).json())
     record_set = dataset.metadata.record_sets[0]
     return pd.DataFrame(dataset.records(record_set=record_set.uuid))

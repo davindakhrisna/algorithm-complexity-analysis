@@ -16,7 +16,7 @@ try:
 except ImportError:
     msvcrt = None
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, render_template, request, send_from_directory
 
 from src.benchmark import ALGORITHMS, DEFAULT_SCENARIOS, run_benchmark_case
 from src.data_loader import (
@@ -27,8 +27,8 @@ from src.data_loader import (
 )
 
 BASE_DIR = Path(__file__).resolve().parent
-STATIC_DIR = BASE_DIR / "static"
-TEMPLATE_DIR = BASE_DIR / "templates"
+WEB_DIR = BASE_DIR / "web"
+RESULTS_DIR = BASE_DIR / "results"
 DEFAULT_DATASET_PATH = BASE_DIR / DEFAULT_CSV_PATH
 MAX_WEB_SIZE = 10000
 DEFAULT_RUNS = 3
@@ -133,9 +133,9 @@ def create_app(
 
     app = Flask(
         __name__,
-        static_folder=str(STATIC_DIR),
+        static_folder=str(WEB_DIR),
         static_url_path="/static",
-        template_folder=str(TEMPLATE_DIR),
+        template_folder=str(WEB_DIR),
     )
     app.config["DATASET_SIZE"] = len(dataset)
     app.config["MAX_SIZE"] = effective_max
@@ -148,6 +148,10 @@ def create_app(
             max_size=effective_max,
             dataset_size=len(dataset),
         )
+
+    @app.get("/results/<path:filename>")
+    def results_file(filename: str) -> Any:
+        return send_from_directory(RESULTS_DIR, filename)
 
     @app.post("/api/benchmark")
     def benchmark() -> Any:

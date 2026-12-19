@@ -23,11 +23,17 @@ class AppTestCase(unittest.TestCase):
         self.assertIn("Data dari Dataset", body)
         self.assertIn("Sebelum Diurutkan", body)
         self.assertIn("Hasil Setelah Diurutkan", body)
+        self.assertIn("Grafik Running Time Hasil Pengujian", body)
+        self.assertIn("/results/benchmark_chart.svg", body)
         self.assertIn("/static/app.js", body)
         self.assertIn("/static/style.css", body)
         self.assertNotIn("cdn", body.lower())
         response.close()
-        for asset in ("/static/app.js", "/static/style.css"):
+        for asset in (
+            "/static/app.js",
+            "/static/style.css",
+            "/results/benchmark_chart.svg",
+        ):
             with self.subTest(asset=asset):
                 asset_response = self.client.get(asset)
                 self.assertEqual(asset_response.status_code, 200)

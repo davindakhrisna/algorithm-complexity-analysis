@@ -5,10 +5,7 @@
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
   };
 
-  outputs = {
-    self,
-    nixpkgs,
-  }: let
+  outputs = {nixpkgs}: let
     systems = [
       "x86_64-linux"
       "aarch64-linux"
@@ -31,7 +28,6 @@
             uv venv "$VIRTUAL_ENV" --quiet
           fi
           if [ -d "$VIRTUAL_ENV" ]; then
-            # shellcheck disable=SC1091
             source "$VIRTUAL_ENV/bin/activate"
           fi
           echo "⚡ [Python & UV Dev Environment Loaded]"

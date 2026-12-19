@@ -182,6 +182,21 @@
             ></svg>
           </div>
         </section>
+
+        <hr />
+
+        <section>
+          <div class="section-head">
+            <h2>Grafik Running Time Hasil Pengujian</h2>
+            <span class="meta">Sumber: results/benchmark_results.csv</span>
+          </div>
+          <div class="chart-wrap precomputed-chart">
+            <img
+              src="{{ url_for('results_file', filename='benchmark_chart.svg') }}"
+              alt="Grafik perbandingan running time Quick Sort iteratif dan rekursif dari results/benchmark_results.csv"
+            />
+          </div>
+        </section>
       </section>
     </main>
 

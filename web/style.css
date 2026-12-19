@@ -239,6 +239,12 @@ td.empty {
   background: #d9485f;
 }
 
+.precomputed-chart img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 .chart-wrap {
   margin-top: 10px;
   overflow-x: auto;
