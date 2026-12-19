@@ -30,10 +30,10 @@
           if [ -d "$VIRTUAL_ENV" ]; then
             source "$VIRTUAL_ENV/bin/activate"
           fi
-          echo "⚡ [Python & UV Dev Environment Loaded]"
-          echo "  • Python: $(python3 --version 2>/dev/null || echo 'ready')"
-          echo "  • uv:     $(uv --version 2>/dev/null || echo 'ready')"
-          echo "  • Venv:   $VIRTUAL_ENV"
+          echo "[Python & UV Dev Environment Loaded]"
+          echo "  - Python: $(python3 --version 2>/dev/null || echo 'ready')"
+          echo "  - uv:     $(uv --version 2>/dev/null || echo 'ready')"
+          echo "  - Venv:   $VIRTUAL_ENV"
         '';
       };
     });

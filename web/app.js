@@ -407,7 +407,7 @@ form.addEventListener("submit", async (event) => {
 			: [payload.n];
 		resultMeta.textContent =
 			resultSizes.length > 1
-				? `${resultSizes.length} ukuran input (${resultSizes[0]}–${resultSizes[resultSizes.length - 1]}) (median ${runs} run).`
+				? `${resultSizes.length} ukuran input (${resultSizes[0]} sampai ${resultSizes[resultSizes.length - 1]}), median ${runs} run.`
 				: `n=${resultSizes[0]} (median ${runs} run).`;
 
 		for (const result of payload.results) {
