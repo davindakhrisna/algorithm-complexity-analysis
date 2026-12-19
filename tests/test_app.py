@@ -21,15 +21,20 @@ class AppTestCase(unittest.TestCase):
         self.assertIn("1500 baris", body)
         self.assertNotIn("Contoh data:", body)
         self.assertIn("Data dari Dataset", body)
-        self.assertIn("Sebelum Diurutkan", body)
+        self.assertIn("Data Sampel Sebelum Diurutkan", body)
         self.assertIn("Hasil Setelah Diurutkan", body)
-        self.assertIn("Multi Input", body)
+        self.assertIn("Rentang Ukuran Input", body)
         self.assertIn("Skenario Data", body)
+        self.assertIn('value="sorted_asc"', body)
+        self.assertIn('value="sorted_desc"', body)
+        self.assertIn('value="nearly_sorted"', body)
+        self.assertIn("Tampilkan semua data", body)
+        self.assertIn("Cari Nominal", body)
+        self.assertIn('data-range="1-10000"', body)
+        self.assertIn('data-range="100-10000"', body)
+        self.assertIn('data-range="1000-10000"', body)
         self.assertIn("Grafik Running Time", body)
-        self.assertIn("Kompleksitas Teoretis", body)
-        self.assertIn("Prediksi skenario", body)
-        self.assertIn("Simpulan", body)
-        self.assertIn("O(n log n)", body)
+        self.assertNotIn("Kompleksitas Teoretis", body)
         self.assertNotIn("Grafik Running Time Hasil Pengujian", body)
         self.assertNotIn("Data transaksi diambil dari berkas", body)
         self.assertIn("/static/app.js?v=", body)
@@ -53,22 +58,50 @@ class AppTestCase(unittest.TestCase):
         self.assertEqual(algorithms, {"iterative", "recursive"})
         for item in payload["results"]:
             self.assertEqual(item["status"], "OK")
+            self.assertEqual(item["scenario"], "random")
             self.assertGreaterEqual(item["time_ms"], 0.0)
             self.assertEqual(item["n"], 100)
         self.assertEqual(len(payload["series"]), 2)
-        self.assertEqual(payload["theory"]["scenario"], "random")
-        self.assertEqual(payload["theory"]["time_complexity"], "O(n log n)")
         preview = payload["preview"]
         self.assertEqual(preview["source"], "creditcard.csv")
         self.assertEqual(preview["dataset_size"], 1500)
         self.assertEqual(preview["scenario"], "random")
         self.assertEqual(preview["sample_size"], 100)
-        self.assertEqual(len(preview["before"]), 5)
-        self.assertEqual(len(preview["after"]), 5)
+        self.assertEqual(len(preview["before"]), 100)
+        self.assertEqual(len(preview["after"]), 100)
         after_amounts = [item["amount"] for item in preview["after"]]
         self.assertEqual(after_amounts, sorted(after_amounts))
+        self.assertEqual(
+            sorted(item["row_id"] for item in preview["before"]),
+            sorted(item["row_id"] for item in preview["after"]),
+        )
         for item in preview["before"]:
             self.assertEqual(set(item), {"row_id", "amount"})
+
+    def test_search_endpoint_finds_amount_range(self) -> None:
+        response = self.client.post("/api/search", json={"query": "10-12"})
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.get_json()
+        self.assertGreater(payload["total"], 0)
+        self.assertEqual(payload["total"], len(payload["results"]))
+        for item in payload["results"]:
+            self.assertGreaterEqual(item["amount"], 10)
+            self.assertLessEqual(item["amount"], 12)
+            self.assertEqual(set(item), {"row_id", "amount"})
+
+    def test_search_endpoint_rejects_invalid_query(self) -> None:
+        for payload in (
+            {},
+            {"query": ""},
+            {"query": "abc"},
+            {"query": "50-10"},
+            {"query": "-5"},
+        ):
+            with self.subTest(payload=payload):
+                response = self.client.post("/api/search", json=payload)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("error", response.get_json())
 
     def test_benchmark_endpoint_supports_single_algorithm(self) -> None:
         response = self.client.post(
@@ -80,6 +113,23 @@ class AppTestCase(unittest.TestCase):
         payload = response.get_json()
         self.assertEqual(len(payload["results"]), 1)
         self.assertEqual(payload["results"][0]["algorithm"], "iterative")
+
+    def test_benchmark_endpoint_uses_requested_scenario(self) -> None:
+        response = self.client.post(
+            "/api/benchmark",
+            json={
+                "sizes": [20],
+                "algorithms": ["iterative"],
+                "scenario": "sorted_desc",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.get_json()
+        self.assertEqual(payload["results"][0]["scenario"], "sorted_desc")
+        self.assertEqual(payload["preview"]["scenario"], "sorted_desc")
+        before = [item["amount"] for item in payload["preview"]["before"]]
+        self.assertEqual(before, sorted(before, reverse=True))
 
     def test_benchmark_endpoint_supports_multiple_sizes(self) -> None:
         response = self.client.post(
@@ -96,6 +146,8 @@ class AppTestCase(unittest.TestCase):
             [50, 50, 100, 100],
         )
         self.assertEqual(payload["preview"]["sample_size"], 100)
+        self.assertEqual(len(payload["preview"]["before"]), 100)
+        self.assertEqual(len(payload["preview"]["after"]), 100)
         for series in payload["series"]:
             self.assertEqual([point["n"] for point in series["points"]], [50, 100])
 
@@ -113,31 +165,6 @@ class AppTestCase(unittest.TestCase):
         payload = response.get_json()
         self.assertEqual(payload["results"][0]["status"], "gagal (RecursionError)")
         self.assertEqual(payload["series"][0]["points"], [])
-        self.assertEqual(payload["theory"]["scenario"], "sorted_asc")
-        self.assertEqual(payload["theory"]["time_complexity"], "O(n²)")
-
-    def test_theory_endpoint_returns_scenario_analysis(self) -> None:
-        response = self.client.get("/api/theory")
-        self.assertEqual(response.status_code, 200)
-        payload = response.get_json()
-        self.assertEqual(payload["scenario"], "random")
-        self.assertEqual(payload["time_complexity"], "O(n log n)")
-        self.assertEqual(
-            {item["algorithm"] for item in payload["algorithms"]},
-            {"iterative", "recursive"},
-        )
-
-        worst = self.client.get("/api/theory?scenario=sorted_asc")
-        self.assertEqual(worst.status_code, 200)
-        worst_payload = worst.get_json()
-        self.assertEqual(worst_payload["time_complexity"], "O(n²)")
-        self.assertIn("n(n - 1) / 2", worst_payload["formula"])
-
-    def test_theory_endpoint_rejects_unknown_scenario(self) -> None:
-        response = self.client.get("/api/theory?scenario=unknown")
-
-        self.assertEqual(response.status_code, 400)
-        self.assertIn("error", response.get_json())
 
     def test_benchmark_endpoint_rejects_invalid_inputs(self) -> None:
         invalid_payloads = [
@@ -155,6 +182,7 @@ class AppTestCase(unittest.TestCase):
             {"sizes": "100"},
             {"sizes": [0]},
             {"sizes": [2000]},
+            {"sizes": list(range(1, 102))},
         ]
         for payload in invalid_payloads:
             with self.subTest(payload=payload):

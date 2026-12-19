@@ -1,27 +1,34 @@
 const form = document.getElementById("benchmark-form");
 const runButton = document.getElementById("run-button");
 const errorBox = document.getElementById("error-message");
-const sizeInput = document.getElementById("size-input");
 const scenarioInput = document.getElementById("scenario-input");
+const sizeInput = document.getElementById("size-input");
 const tableBody = document.querySelector("#result-table tbody");
 const resultMeta = document.getElementById("result-meta");
-const previewMeta = document.getElementById("preview-meta");
+const previewFullInput = document.getElementById("preview-full");
 const previewBeforeBody = document.querySelector("#preview-before tbody");
 const previewAfterBody = document.querySelector("#preview-after tbody");
+const amountQuery = document.getElementById("amount-query");
+const searchButton = document.getElementById("search-button");
+const searchError = document.getElementById("search-error");
+const searchMeta = document.getElementById("search-meta");
+const searchWrap = document.getElementById("search-wrap");
+const searchTableBody = document.querySelector("#search-table tbody");
 const chart = document.getElementById("chart");
-const theoryRows = document.getElementById("theory-rows");
-const theoryLabel = document.getElementById("theory-label");
-const theoryCase = document.getElementById("theory-case");
-const theoryBadge = document.getElementById("theory-badge");
-const theorySummary = document.getElementById("theory-summary");
-const theoryFormula = document.getElementById("theory-formula");
-const theoryAlgorithms = document.querySelector(".theory-algorithms");
-const theoryConclusion = document.getElementById("theory-conclusion");
+let lastPreview = null;
 const algorithmInputs = [
 	document.getElementById("algo-iterative"),
 	document.getElementById("algo-recursive"),
 ];
 const maxSize = Number(document.body.dataset.maxSize) || 10000;
+const maxSizes = Number(document.body.dataset.maxSizes) || 100;
+
+const SCENARIO_LABELS = {
+	random: "Acak",
+	sorted_asc: "Menaik",
+	sorted_desc: "Menurun",
+	nearly_sorted: "Hampir terurut",
+};
 
 const COLORS = {
 	iterative: "#2563eb",
@@ -37,8 +44,6 @@ const history = {
 	iterative: new Map(),
 	recursive: new Map(),
 };
-
-let theoryRequest = 0;
 
 function showError(message) {
 	errorBox.textContent = message;
@@ -68,87 +73,13 @@ function formatMs(value) {
 	return value.toFixed(4);
 }
 
-function renderTheory(theory) {
-	if (!theory) {
-		return;
-	}
-	theoryLabel.textContent = theory.label || "-";
-	theoryCase.textContent = theory.case || "";
-	theoryBadge.textContent = theory.time_complexity || "-";
-	theoryBadge.className = `theory-badge ${theory.tone || ""}`.trim();
-	theorySummary.textContent = theory.summary || "";
-	theoryFormula.textContent = theory.formula || "";
-	theoryConclusion.textContent = theory.conclusion || "";
-
-	theoryRows.innerHTML = "";
-	for (const row of theory.rows || []) {
-		const tr = document.createElement("tr");
-		const cells = [
-			row.case,
-			row.condition,
-			row.time,
-			row.recursive_space,
-			row.iterative_space,
-		];
-		for (const text of cells) {
-			const cell = document.createElement("td");
-			cell.textContent = text;
-			tr.appendChild(cell);
-		}
-		theoryRows.appendChild(tr);
-	}
-
-	theoryAlgorithms.innerHTML = "";
-	for (const item of theory.algorithms || []) {
-		const card = document.createElement("div");
-		card.className = "theory-algorithm";
-		const label = document.createElement("span");
-		label.className = "meta";
-		label.textContent = item.label;
-		const time = document.createElement("strong");
-		time.textContent = item.time_complexity;
-		const space = document.createElement("span");
-		space.className = "meta";
-		space.textContent = `Ruang: ${item.space_complexity}`;
-		card.appendChild(label);
-		card.appendChild(time);
-		card.appendChild(space);
-		theoryAlgorithms.appendChild(card);
-	}
-}
-
-async function updateTheory(scenario) {
-	const requestId = theoryRequest + 1;
-	theoryRequest = requestId;
-	try {
-		const response = await fetch(
-			`/api/theory?scenario=${encodeURIComponent(scenario)}`,
-		);
-		const payload = await response.json();
-		if (!response.ok) {
-			if (requestId === theoryRequest) {
-				showError(
-					payload?.error || "Gagal memuat analisis kompleksitas teoretis.",
-				);
-			}
-			return;
-		}
-		if (requestId === theoryRequest) {
-			renderTheory(payload);
-		}
-	} catch {
-		if (requestId === theoryRequest) {
-			showError("Tidak dapat memuat analisis kompleksitas teoretis.");
-		}
-	}
-}
-
 function renderTable(results) {
 	tableBody.innerHTML = "";
 	for (const result of results) {
 		const row = document.createElement("tr");
 		const cells = [
 			LABELS[result.algorithm] || result.algorithm,
+			SCENARIO_LABELS[result.scenario] || result.scenario || "-",
 			String(result.n),
 			formatMs(result.time_ms),
 		];
@@ -202,20 +133,111 @@ function previewRow(item) {
 	return row;
 }
 
-function renderPreview(preview) {
-	if (!preview) {
+function visiblePreviewItems(items, full) {
+	if (full || items.length <= 10) {
+		return items;
+	}
+	return [...items.slice(0, 5), ...items.slice(-5)];
+}
+
+function renderPreviewTables() {
+	if (!lastPreview) {
 		return;
 	}
 	previewBeforeBody.innerHTML = "";
 	previewAfterBody.innerHTML = "";
-	for (const item of preview.before || []) {
+	const full = previewFullInput.checked;
+	for (const item of visiblePreviewItems(lastPreview.before || [], full)) {
 		previewBeforeBody.appendChild(previewRow(item));
 	}
-	for (const item of preview.after || []) {
+	for (const item of visiblePreviewItems(lastPreview.after || [], full)) {
 		previewAfterBody.appendChild(previewRow(item));
 	}
-	previewMeta.textContent = `Skenario ${preview.scenario}, menampilkan ${preview.before.length} dari ${preview.sample_size} transaksi hasil sampel ${preview.source}.`;
 }
+
+function renderPreview(preview) {
+	if (!preview) {
+		return;
+	}
+	lastPreview = preview;
+	renderPreviewTables();
+}
+
+function renderSearchResults(payload) {
+	const rows = Array.isArray(payload?.results) ? payload.results : [];
+	searchTableBody.innerHTML = "";
+	if (rows.length === 0) {
+		const row = document.createElement("tr");
+		const cell = document.createElement("td");
+		cell.colSpan = 2;
+		cell.className = "empty";
+		cell.textContent = "Tidak ada data.";
+		row.appendChild(cell);
+		searchTableBody.appendChild(row);
+	} else {
+		for (const item of rows) {
+			searchTableBody.appendChild(previewRow(item));
+		}
+	}
+	searchWrap.hidden = false;
+	const total = Number.isInteger(payload?.total) ? payload.total : rows.length;
+	if (total > rows.length) {
+		searchMeta.hidden = false;
+		searchMeta.textContent = `Menampilkan ${rows.length} dari ${total} baris.`;
+	} else {
+		searchMeta.hidden = true;
+		searchMeta.textContent = "";
+	}
+}
+
+async function runSearch() {
+	searchError.hidden = true;
+	searchError.textContent = "";
+	const query = amountQuery.value.trim();
+	if (!query) {
+		searchError.hidden = false;
+		searchError.textContent = "Nominal wajib diisi.";
+		return;
+	}
+	searchButton.disabled = true;
+	try {
+		const response = await fetch("/api/search", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ query }),
+		});
+		let payload = null;
+		const contentType = response.headers.get("content-type") || "";
+		if (contentType.includes("application/json")) {
+			try {
+				payload = await response.json();
+			} catch {
+				payload = null;
+			}
+		}
+		if (!response.ok) {
+			searchError.hidden = false;
+			searchError.textContent =
+				payload?.error || `Pencarian gagal (HTTP ${response.status}).`;
+			return;
+		}
+		renderSearchResults(payload);
+	} catch {
+		searchError.hidden = false;
+		searchError.textContent = "Tidak dapat terhubung ke server.";
+	} finally {
+		searchButton.disabled = false;
+	}
+}
+
+previewFullInput.addEventListener("change", renderPreviewTables);
+searchButton.addEventListener("click", runSearch);
+amountQuery.addEventListener("keydown", (event) => {
+	if (event.key === "Enter") {
+		event.preventDefault();
+		runSearch();
+	}
+});
 
 function renderChart() {
 	chart.innerHTML = "";
@@ -372,64 +394,143 @@ function renderChart() {
 	}
 }
 
-function parseSizes(rawValue) {
-	const tokens = rawValue
-		.split(/[\s,]+/)
-		.map((token) => token.trim())
-		.filter(Boolean);
-	if (tokens.length === 0) {
-		showError("Ukuran input n wajib diisi.");
+function parseRange(rawValue, reportErrors = true) {
+	const match = /^(\d+)\s*-\s*(\d+)(?:\s*:\s*(\d+))?$/.exec(rawValue.trim());
+	if (!match) {
+		if (reportErrors) {
+			showError(
+				"Format ukuran input harus awal-akhir atau satu bilangan bulat.",
+			);
+		}
 		return null;
 	}
-	const sizes = [];
-	for (const token of tokens) {
-		if (!/^\d+$/.test(token)) {
+	const start = Number(match[1]);
+	const end = Number(match[2]);
+	const step = match[3] === undefined ? null : Number(match[3]);
+	if (
+		!Number.isInteger(start) ||
+		!Number.isInteger(end) ||
+		start < 1 ||
+		end < 1
+	) {
+		if (reportErrors) {
 			showError("Ukuran input n harus berupa bilangan bulat minimal 1.");
-			return null;
 		}
-		const n = Number(token);
-		if (!Number.isInteger(n) || n < 1) {
-			showError("Ukuran input n harus berupa bilangan bulat minimal 1.");
-			return null;
+		return null;
+	}
+	if (start > end) {
+		if (reportErrors) {
+			showError("Batas awal tidak boleh lebih besar dari batas akhir.");
 		}
-		if (n > maxSize) {
+		return null;
+	}
+	if (end > maxSize) {
+		if (reportErrors) {
 			showError(
 				`Ukuran input n terlalu besar; maksimal ${maxSize.toLocaleString("id-ID")}.`,
 			);
-			return null;
 		}
-		if (!sizes.includes(n)) {
-			sizes.push(n);
-		}
+		return null;
 	}
-	return sizes.sort((a, b) => a - b);
+	if (step !== null && (!Number.isInteger(step) || step < 1)) {
+		if (reportErrors) {
+			showError("Interval harus berupa bilangan bulat minimal 1.");
+		}
+		return null;
+	}
+	return { start, end, step };
 }
 
-function presetSizes(button) {
-	return (button.dataset.sizes || "")
-		.split(",")
-		.map((value) => Number(value.trim()))
-		.filter((value) => Number.isInteger(value) && value >= 1);
+function buildAutoSizes(start, end) {
+	const count = end - start + 1;
+	if (count <= 20) {
+		return Array.from({ length: count }, (_, index) => start + index);
+	}
+	const values = new Set([start, end]);
+	for (let index = 1; index < 10; index += 1) {
+		values.add(Math.round(start * (end / start) ** (index / 10)));
+	}
+	for (let index = 1; index < 10; index += 1) {
+		values.add(Math.round(start + ((end - start) * index) / 10));
+	}
+	return [...values]
+		.filter((value) => value >= start && value <= end)
+		.sort((a, b) => a - b);
+}
+
+function buildRangeSizes(range) {
+	if (range.step !== null) {
+		const sizes = [];
+		for (let n = range.start; n <= range.end; n += range.step) {
+			sizes.push(n);
+			if (sizes.length > maxSizes) {
+				break;
+			}
+		}
+		if (sizes[sizes.length - 1] !== range.end) {
+			sizes.push(range.end);
+		}
+		if (sizes.length > maxSizes) {
+			showError(`Jumlah ukuran input terlalu banyak; maksimal ${maxSizes}.`);
+			return null;
+		}
+		return sizes;
+	}
+	return buildAutoSizes(range.start, range.end);
+}
+
+function parseSizes(rawValue) {
+	const value = rawValue.trim();
+	if (!value) {
+		showError("Ukuran input n wajib diisi.");
+		return null;
+	}
+	const range = parseRange(value, false);
+	if (range) {
+		return buildRangeSizes(range);
+	}
+	if (/^\d+\s*-\s*\d+(?:\s*:\s*\d+)?$/.test(value)) {
+		parseRange(value, true);
+		return null;
+	}
+	if (!/^\d+$/.test(value)) {
+		showError(
+			"Format ukuran input harus awal-akhir, awal-akhir:interval, atau satu bilangan bulat.",
+		);
+		return null;
+	}
+	const n = Number(value);
+	if (!Number.isInteger(n) || n < 1) {
+		showError("Ukuran input n harus berupa bilangan bulat minimal 1.");
+		return null;
+	}
+	if (n > maxSize) {
+		showError(
+			`Ukuran input n terlalu besar; maksimal ${maxSize.toLocaleString("id-ID")}.`,
+		);
+		return null;
+	}
+	return [n];
 }
 
 function setFormBusy(busy) {
 	runButton.disabled = busy;
-	sizeInput.disabled = busy;
 	scenarioInput.disabled = busy;
+	sizeInput.disabled = busy;
 	for (const input of algorithmInputs) {
 		input.disabled = busy;
 	}
 	document.querySelectorAll(".preset").forEach((button) => {
-		const sizes = presetSizes(button);
-		button.disabled = busy || sizes.some((value) => value > maxSize);
+		const range = parseRange(button.dataset.range || "", false);
+		button.disabled = busy || !range;
 	});
 }
 
 document.querySelectorAll(".preset").forEach((button) => {
-	const sizes = presetSizes(button);
-	button.disabled = sizes.some((value) => value > maxSize);
+	const range = parseRange(button.dataset.range || "", false);
+	button.disabled = !range;
 	button.addEventListener("click", () => {
-		sizeInput.value = sizes.join(",");
+		sizeInput.value = button.dataset.range || "";
 		clearError();
 	});
 });
@@ -441,10 +542,7 @@ for (const input of algorithmInputs) {
 	});
 }
 
-scenarioInput.addEventListener("change", () => {
-	clearError();
-	updateTheory(scenarioInput.value);
-});
+scenarioInput.addEventListener("change", clearError);
 
 form.addEventListener("submit", async (event) => {
 	event.preventDefault();
@@ -497,15 +595,14 @@ form.addEventListener("submit", async (event) => {
 
 		renderTable(payload.results);
 		renderPreview(payload.preview);
-		renderTheory(payload.theory);
 		const runs = Number.isInteger(payload.runs) ? payload.runs : 3;
 		const resultSizes = Array.isArray(payload.sizes)
 			? payload.sizes
 			: [payload.n];
 		resultMeta.textContent =
 			resultSizes.length > 1
-				? `${resultSizes.length} ukuran input (${resultSizes[0]} sampai ${resultSizes[resultSizes.length - 1]}), median ${runs} run.`
-				: `n=${resultSizes[0]} (median ${runs} run).`;
+				? `${resultSizes[0]}-${resultSizes[resultSizes.length - 1]}, median ${runs} run.`
+				: `n=${resultSizes[0]}, median ${runs} run.`;
 
 		for (const result of payload.results) {
 			if (result.status === "OK") {

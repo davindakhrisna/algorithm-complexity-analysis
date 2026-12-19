@@ -6,7 +6,7 @@
     <title>Quick Sort: Iteratif vs Rekursif</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=asset_version) }}" />
   </head>
-  <body data-max-size="{{ max_size }}">
+  <body data-max-size="{{ max_size }}" data-max-sizes="{{ max_sizes }}">
     <main class="container">
       <header>
         <h1>Perbandingan Running Time Quick Sort</h1>
@@ -56,50 +56,34 @@
               <option value="sorted_desc">Terurut menurun (sorted_desc)</option>
               <option value="nearly_sorted">Hampir terurut (nearly_sorted)</option>
             </select>
-            <p class="hint">Skenario menentukan kondisi awal data sebelum diurutkan.</p>
           </div>
 
           <div class="control">
-            <label class="label" for="size-input">Ukuran Input (n) - Multi Input</label>
+            <label class="label" for="size-input">Rentang Ukuran Input (n)</label>
             <div class="row">
               <input
                 type="text"
                 id="size-input"
                 name="sizes"
-                value="1000,2000,3000,4000,5000,6000,7000,8000,9000,10000"
-                inputmode="numeric"
-                placeholder="1000, 2000, 5000, 10000"
+                value="1000-10000"
+                placeholder="1000-10000 atau 1000-10000:500"
               />
             </div>
             <div class="row">
-              <button
-                type="button"
-                class="preset"
-                data-sizes="1000,2000,3000,4000,5000,6000,7000,8000,9000,10000"
-              >
-                1.000-10.000
+              <button type="button" class="preset" data-range="1-10000">
+                1-10.000
               </button>
-              <button
-                type="button"
-                class="preset"
-                data-sizes="1000,2000,5000,10000"
-              >
-                1k, 2k, 5k, 10k
-              </button>
-              <button
-                type="button"
-                class="preset"
-                data-sizes="1000,5000,10000"
-              >
-                1k, 5k, 10k
-              </button>
-              <button type="button" class="preset" data-sizes="100,1000,5000,10000">
+              <button type="button" class="preset" data-range="100-10000">
                 100-10.000
+              </button>
+              <button type="button" class="preset" data-range="1000-10000">
+                1.000-10.000
               </button>
             </div>
             <p class="hint">
-              Pisahkan beberapa ukuran dengan koma. Rentang 1 sampai {{ max_size }}
-              baris transaksi.
+              Format awal-akhir atau awal-akhir:interval, misalnya
+              1000-10000:500. Tanpa interval, ukuran dipilih otomatis dan
+              bervariasi (maksimal {{ max_sizes }} ukuran).
             </p>
           </div>
 
@@ -119,11 +103,12 @@
             <h2>Tabel Hasil</h2>
             <span id="result-meta" class="meta">Belum ada benchmark.</span>
           </div>
-          <div class="table-wrap">
+          <div class="table-wrap table-scroll">
             <table id="result-table">
               <thead>
                 <tr>
                   <th>Algoritma</th>
+                  <th>Skenario</th>
                   <th>n</th>
                   <th>Waktu (ms)</th>
                   <th>Status</th>
@@ -131,7 +116,7 @@
               </thead>
               <tbody>
                 <tr>
-                  <td colspan="4" class="empty">Jalankan benchmark untuk melihat hasil.</td>
+                  <td colspan="5" class="empty">Jalankan benchmark untuk melihat hasil.</td>
                 </tr>
               </tbody>
             </table>
@@ -143,18 +128,15 @@
         <section>
           <div class="section-head">
             <h2>Data dari Dataset</h2>
-            <span id="preview-meta" class="meta">
-              Jalankan benchmark untuk melihat data.
-            </span>
+            <label class="check">
+              <input type="checkbox" id="preview-full" />
+              Tampilkan semua data
+            </label>
           </div>
-          <p class="meta">
-            Menampilkan 5 transaksi pertama dari sampel dataset
-            <code>creditcard.csv</code> sebelum dan sesudah diurutkan.
-          </p>
           <div class="preview-grid">
             <div>
-              <h3>Sebelum Diurutkan</h3>
-              <div class="table-wrap">
+              <h3>Data Sampel Sebelum Diurutkan</h3>
+              <div class="table-wrap table-scroll">
                 <table id="preview-before">
                   <thead>
                     <tr>
@@ -172,7 +154,7 @@
             </div>
             <div>
               <h3>Hasil Setelah Diurutkan</h3>
-              <div class="table-wrap">
+              <div class="table-wrap table-scroll">
                 <table id="preview-after">
                   <thead>
                     <tr>
@@ -187,6 +169,32 @@
                   </tbody>
                 </table>
               </div>
+            </div>
+          </div>
+
+          <div class="search-box">
+            <label class="label" for="amount-query">Cari Nominal (Amount)</label>
+            <div class="row">
+              <input
+                type="text"
+                id="amount-query"
+                placeholder="149.62 atau 10-50"
+                inputmode="decimal"
+              />
+              <button type="button" id="search-button">Cari</button>
+            </div>
+            <p id="search-error" class="error" role="alert" hidden></p>
+            <p id="search-meta" class="meta" hidden></p>
+            <div class="table-wrap table-scroll" id="search-wrap" hidden>
+              <table id="search-table">
+                <thead>
+                  <tr>
+                    <th>row_id</th>
+                    <th>amount</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
             </div>
           </div>
         </section>
@@ -209,70 +217,6 @@
               role="img"
               aria-label="Grafik perbandingan running time Quick Sort iteratif dan rekursif"
             ></svg>
-          </div>
-        </section>
-
-        <hr />
-
-        <section>
-          <div class="section-head">
-            <h2>Kompleksitas Teoretis</h2>
-            <span class="meta">Partisi Lomuto · pivot elemen terakhir</span>
-          </div>
-          <p class="meta">
-            Kedua implementasi memakai fungsi partisi yang sama sehingga kompleksitas
-            waktunya identik. Perbedaannya terletak pada media penyimpanan submasalah.
-          </p>
-          <div class="table-wrap">
-            <table id="theory-table">
-              <thead>
-                <tr>
-                  <th>Kasus</th>
-                  <th>Kondisi</th>
-                  <th>Waktu</th>
-                  <th>Ruang Rekursif</th>
-                  <th>Ruang Iteratif</th>
-                </tr>
-              </thead>
-              <tbody id="theory-rows">
-                {% for row in theory.rows %}
-                <tr>
-                  <td>{{ row.case }}</td>
-                  <td>{{ row.condition }}</td>
-                  <td><code>{{ row.time }}</code></td>
-                  <td>{{ row.recursive_space }}</td>
-                  <td>{{ row.iterative_space }}</td>
-                </tr>
-                {% endfor %}
-              </tbody>
-            </table>
-          </div>
-          <div class="theory-scenario">
-            <div class="theory-head">
-              <div>
-                <span class="label">Prediksi skenario</span>
-                <strong id="theory-label">{{ theory.label }}</strong>
-                <span id="theory-case" class="meta">{{ theory.case }}</span>
-              </div>
-              <span id="theory-badge" class="theory-badge {{ theory.tone }}">
-                {{ theory.time_complexity }}
-              </span>
-            </div>
-            <p id="theory-summary">{{ theory.summary }}</p>
-            <p id="theory-formula" class="meta">{{ theory.formula }}</p>
-            <div class="theory-algorithms">
-              {% for item in theory.algorithms %}
-              <div class="theory-algorithm">
-                <span class="meta">{{ item.label }}</span>
-                <strong>{{ item.time_complexity }}</strong>
-                <span class="meta">Ruang: {{ item.space_complexity }}</span>
-              </div>
-              {% endfor %}
-            </div>
-          </div>
-          <div class="theory-conclusion">
-            <h3>Simpulan</h3>
-            <p id="theory-conclusion">{{ theory.conclusion }}</p>
           </div>
         </section>
       </section>

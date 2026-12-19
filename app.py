@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import math
 import tempfile
 import threading
 from collections.abc import Sequence
@@ -20,7 +21,6 @@ except ImportError:
 from flask import Flask, jsonify, render_template, request
 
 from src.benchmark import ALGORITHMS, DEFAULT_SCENARIOS, run_benchmark_case
-from src.complexity import get_theory
 from src.data_loader import (
     DEFAULT_CSV_PATH,
     Transaction,
@@ -32,8 +32,9 @@ BASE_DIR = Path(__file__).resolve().parent
 WEB_DIR = BASE_DIR / "web"
 DEFAULT_DATASET_PATH = BASE_DIR / DEFAULT_CSV_PATH
 MAX_WEB_SIZE = 10000
+MAX_SIZES = 100
 DEFAULT_RUNS = 3
-PREVIEW_LIMIT = 5
+SEARCH_LIMIT = 1000
 LOCK_PATH = Path(tempfile.gettempdir()) / f"{BASE_DIR.name}-benchmark.lock"
 
 
@@ -49,11 +50,36 @@ def _asset_version() -> str:
 ASSET_VERSION = _asset_version()
 
 
-def _serialize_preview(transactions: Sequence[Transaction]) -> list[dict[str, Any]]:
-    return [
-        {"row_id": row_id, "amount": amount}
-        for row_id, amount in transactions[:PREVIEW_LIMIT]
-    ]
+def _serialize_transactions(
+    transactions: Sequence[Transaction],
+) -> list[dict[str, Any]]:
+    return [{"row_id": row_id, "amount": amount} for row_id, amount in transactions]
+
+
+def _parse_amount(text: str, label: str) -> float:
+    try:
+        value = float(text.strip().replace(",", "."))
+    except ValueError as exc:
+        raise ValueError(f"{label} harus berupa angka.") from exc
+    if not math.isfinite(value) or value < 0:
+        raise ValueError(f"{label} harus berupa angka non-negatif.")
+    return value
+
+
+def _parse_amount_range(raw: Any) -> tuple[float, float]:
+    if not isinstance(raw, str) or not raw.strip():
+        raise ValueError("Nominal wajib diisi.")
+    parts = raw.strip().split("-")
+    if len(parts) == 1:
+        value = _parse_amount(parts[0], "Nominal")
+        return value, value
+    if len(parts) == 2:
+        low = _parse_amount(parts[0], "Batas awal")
+        high = _parse_amount(parts[1], "Batas akhir")
+        if low > high:
+            raise ValueError("Batas awal tidak boleh lebih besar dari batas akhir.")
+        return low, high
+    raise ValueError("Format nominal harus berupa nilai atau rentang awal-akhir.")
 
 
 def _acquire_file_lock(path: Path) -> Any | None:
@@ -146,6 +172,8 @@ def _parse_sizes(payload: dict[str, Any], max_size: int) -> list[int]:
         n = _parse_size_value(item, max_size)
         if n not in sizes:
             sizes.append(n)
+    if len(sizes) > MAX_SIZES:
+        raise ValueError(f"Jumlah ukuran input terlalu banyak; maksimal {MAX_SIZES}.")
     return sorted(sizes)
 
 
@@ -175,17 +203,28 @@ def create_app(
             "index.html",
             max_size=effective_max,
             dataset_size=len(dataset),
+            max_sizes=MAX_SIZES,
             asset_version=ASSET_VERSION,
-            theory=get_theory("random"),
         )
 
-    @app.get("/api/theory")
-    def theory() -> Any:
-        scenario = request.args.get("scenario", "random")
+    @app.post("/api/search")
+    def search() -> Any:
+        payload = request.get_json(silent=True)
+        if not isinstance(payload, dict):
+            return jsonify(error="Body request harus berupa JSON."), 400
         try:
-            return jsonify(get_theory(scenario))
-        except ValueError as exc:
+            low, high = _parse_amount_range(payload.get("query"))
+        except (TypeError, ValueError) as exc:
             return jsonify(error=str(exc)), 400
+
+        matches: list[dict[str, Any]] = []
+        total = 0
+        for row_id, amount in dataset:
+            if low - 1e-9 <= amount <= high + 1e-9:
+                total += 1
+                if len(matches) < SEARCH_LIMIT:
+                    matches.append({"row_id": row_id, "amount": amount})
+        return jsonify(results=matches, total=total, limit=SEARCH_LIMIT)
 
     @app.post("/api/benchmark")
     def benchmark() -> Any:
@@ -228,8 +267,8 @@ def create_app(
                 "dataset_size": len(dataset),
                 "scenario": scenario,
                 "sample_size": preview_n,
-                "before": _serialize_preview(scenario_data),
-                "after": _serialize_preview(
+                "before": _serialize_transactions(scenario_data),
+                "after": _serialize_transactions(
                     sorted(scenario_data, key=lambda pair: pair[1])
                 ),
             }
@@ -256,6 +295,7 @@ def create_app(
             serialized.append(
                 {
                     "algorithm": result["algorithm"],
+                    "scenario": result["scenario"],
                     "n": result["n"],
                     "time_ms": result["time_ms"],
                     "comparisons": result["comparisons"],
@@ -283,7 +323,6 @@ def create_app(
             series=series,
             runs=runs,
             preview=preview,
-            theory=get_theory(scenario),
         )
 
     return app

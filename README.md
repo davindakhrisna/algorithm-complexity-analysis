@@ -16,7 +16,7 @@ Studi kasus yang diambil adalah pengurutan nominal transaksi (`Amount`) dari dat
 
 Halaman web memuat `creditcard.csv` di sisi server. Kolom yang digunakan hanya `Amount`, lalu setiap baris diubah menjadi pasangan `(row_id, amount)`. Total baris yang dimuat ditampilkan langsung pada halaman web.
 
-Saat tombol **Jalankan Benchmark** ditekan, browser mengirim satu atau beberapa ukuran `n` (multi input, dipisahkan koma) ke endpoint `/api/benchmark`. Server mengambil sampel sebanyak `n` transaksi dari dataset tersebut (`random`, `sorted_asc`, `sorted_desc`, atau `nearly_sorted`), kemudian menjalankan Quick Sort iteratif dan rekursif pada sampel tersebut untuk setiap ukuran input yang dipilih. Setelah benchmark selesai, halaman web menampilkan tabel hasil untuk semua ukuran input dan tabel **Data dari Dataset** berisi lima transaksi pertama sebelum diurutkan dan hasil setelah diurutkan. Dengan demikian, data yang diurutkan pada setiap benchmark benar-benar berasal dari dataset Credit Card Fraud Detection, bukan data terpisah dari dataset.
+Saat tombol **Jalankan Benchmark** ditekan, browser mengirim skenario data dan rentang ukuran `n` ke endpoint `/api/benchmark`. Format rentangnya `awal-akhir` (ukuran dipilih otomatis dan bervariasi) atau `awal-akhir:interval` (misalnya `1000-10000:500`), dengan maksimal 100 ukuran input. Skenario yang tersedia adalah `random`, `sorted_asc`, `sorted_desc`, dan `nearly_sorted`. Server mengambil sampel sebanyak `n` transaksi dari dataset tersebut, kemudian menjalankan Quick Sort iteratif dan rekursif pada sampel tersebut untuk setiap ukuran input dalam rentang. Setelah benchmark selesai, halaman web menampilkan seluruh baris tabel hasil dan tabel **Data dari Dataset** berisi data sampel sebelum dan sesudah diurutkan (5 awal dan 5 akhir, atau semua baris bila opsi **Tampilkan semua data** dicentang). Pengguna juga dapat mencari baris dataset berdasarkan nilai atau rentang `Amount`. Dengan demikian, data yang diurutkan pada setiap benchmark benar-benar berasal dari dataset Credit Card Fraud Detection, bukan data terpisah dari dataset.
 
 ## Algoritma
 
@@ -39,8 +39,6 @@ Grafik perbandingan running time dan data hasil pengujian lengkap dihasilkan den
 ## Referensi
 
 1. ULB Machine Learning Group. Credit Card Fraud Detection Dataset. Kaggle. https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud
-2. Cormen, T. H., Leiserson, C. E., Rivest, R. L., & Stein, C. Introduction to Algorithms (3rd ed.). MIT Press, 2009.
-3. Python Software Foundation. time.perf_counter. https://docs.python.org/3/library/time.html#time.perf_counter
 
 ## Cara Menjalankan Program
 
