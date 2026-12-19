@@ -4,6 +4,9 @@ const errorBox = document.getElementById("error-message");
 const sizeInput = document.getElementById("size-input");
 const tableBody = document.querySelector("#result-table tbody");
 const resultMeta = document.getElementById("result-meta");
+const previewMeta = document.getElementById("preview-meta");
+const previewBeforeBody = document.querySelector("#preview-before tbody");
+const previewAfterBody = document.querySelector("#preview-after tbody");
 const chart = document.getElementById("chart");
 const algorithmInputs = [
 	document.getElementById("algo-iterative"),
@@ -97,6 +100,35 @@ function svgEl(name, attributes) {
 		el.setAttribute(key, String(value));
 	}
 	return el;
+}
+
+function previewRow(item) {
+	const row = document.createElement("tr");
+	const rowIdCell = document.createElement("td");
+	rowIdCell.textContent = String(item.row_id);
+	const amountCell = document.createElement("td");
+	amountCell.textContent =
+		typeof item.amount === "number" && !Number.isNaN(item.amount)
+			? item.amount.toFixed(2)
+			: "-";
+	row.appendChild(rowIdCell);
+	row.appendChild(amountCell);
+	return row;
+}
+
+function renderPreview(preview) {
+	if (!preview) {
+		return;
+	}
+	previewBeforeBody.innerHTML = "";
+	previewAfterBody.innerHTML = "";
+	for (const item of preview.before || []) {
+		previewBeforeBody.appendChild(previewRow(item));
+	}
+	for (const item of preview.after || []) {
+		previewAfterBody.appendChild(previewRow(item));
+	}
+	previewMeta.textContent = `Skenario ${preview.scenario}, menampilkan ${preview.before.length} dari ${preview.sample_size} transaksi hasil sampel ${preview.source}.`;
 }
 
 function renderChart() {
@@ -338,6 +370,7 @@ form.addEventListener("submit", async (event) => {
 		}
 
 		renderTable(payload.results);
+		renderPreview(payload.preview);
 		const runs = Number.isInteger(payload.runs) ? payload.runs : 3;
 		resultMeta.textContent = `n=${payload.n} (median ${runs} run).`;
 

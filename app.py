@@ -19,7 +19,12 @@ except ImportError:
 from flask import Flask, jsonify, render_template, request
 
 from src.benchmark import ALGORITHMS, DEFAULT_SCENARIOS, run_benchmark_case
-from src.data_loader import DEFAULT_CSV_PATH, Transaction, load_transactions
+from src.data_loader import (
+    DEFAULT_CSV_PATH,
+    Transaction,
+    generate_scenario,
+    load_transactions,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
@@ -27,7 +32,15 @@ TEMPLATE_DIR = BASE_DIR / "templates"
 DEFAULT_DATASET_PATH = BASE_DIR / DEFAULT_CSV_PATH
 MAX_WEB_SIZE = 10000
 DEFAULT_RUNS = 3
+PREVIEW_LIMIT = 5
 LOCK_PATH = Path(tempfile.gettempdir()) / f"{BASE_DIR.name}-benchmark.lock"
+
+
+def _serialize_preview(transactions: Sequence[Transaction]) -> list[dict[str, Any]]:
+    return [
+        {"row_id": row_id, "amount": amount}
+        for row_id, amount in transactions[:PREVIEW_LIMIT]
+    ]
 
 
 def _acquire_file_lock(path: Path) -> Any | None:
@@ -172,6 +185,17 @@ def create_app(
             )
         runs = int(app.config["RUNS"])
         try:
+            scenario_data = generate_scenario(dataset, n, scenario=scenario, seed=42)
+            preview = {
+                "source": "creditcard.csv",
+                "dataset_size": len(dataset),
+                "scenario": scenario,
+                "sample_size": n,
+                "before": _serialize_preview(scenario_data),
+                "after": _serialize_preview(
+                    sorted(scenario_data, key=lambda pair: pair[1])
+                ),
+            }
             results = run_benchmark_case(
                 dataset,
                 n,
@@ -215,6 +239,7 @@ def create_app(
             results=serialized,
             series=series,
             runs=runs,
+            preview=preview,
         )
 
     return app

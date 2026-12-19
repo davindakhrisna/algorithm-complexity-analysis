@@ -21,6 +21,9 @@ class AppTestCase(unittest.TestCase):
         self.assertIn("1500 baris", body)
         self.assertIn("Contoh data:", body)
         self.assertIn("(0, 0)", body)
+        self.assertIn("Data dari Dataset", body)
+        self.assertIn("Sebelum Diurutkan", body)
+        self.assertIn("Hasil Setelah Diurutkan", body)
         self.assertIn("/static/app.js", body)
         self.assertIn("/static/style.css", body)
         self.assertNotIn("cdn", body.lower())
@@ -45,6 +48,17 @@ class AppTestCase(unittest.TestCase):
             self.assertGreaterEqual(item["time_ms"], 0.0)
             self.assertEqual(item["n"], 100)
         self.assertEqual(len(payload["series"]), 2)
+        preview = payload["preview"]
+        self.assertEqual(preview["source"], "creditcard.csv")
+        self.assertEqual(preview["dataset_size"], 1500)
+        self.assertEqual(preview["scenario"], "random")
+        self.assertEqual(preview["sample_size"], 100)
+        self.assertEqual(len(preview["before"]), 5)
+        self.assertEqual(len(preview["after"]), 5)
+        after_amounts = [item["amount"] for item in preview["after"]]
+        self.assertEqual(after_amounts, sorted(after_amounts))
+        for item in preview["before"]:
+            self.assertEqual(set(item), {"row_id", "amount"})
 
     def test_benchmark_endpoint_supports_single_algorithm(self) -> None:
         response = self.client.post(

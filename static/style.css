@@ -75,6 +75,18 @@ code {
   font-size: 0.85rem;
 }
 
+.preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.preview-grid h3 {
+  margin: 0 0 6px;
+  font-size: 0.9rem;
+}
+
 .control {
   display: grid;
   gap: 6px;

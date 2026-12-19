@@ -116,6 +116,59 @@
 
         <section>
           <div class="section-head">
+            <h2>Data dari Dataset</h2>
+            <span id="preview-meta" class="meta">
+              Jalankan benchmark untuk melihat data.
+            </span>
+          </div>
+          <p class="meta">
+            Menampilkan 5 transaksi pertama dari sampel dataset
+            <code>creditcard.csv</code> sebelum dan sesudah diurutkan.
+          </p>
+          <div class="preview-grid">
+            <div>
+              <h3>Sebelum Diurutkan</h3>
+              <div class="table-wrap">
+                <table id="preview-before">
+                  <thead>
+                    <tr>
+                      <th>row_id</th>
+                      <th>amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td colspan="2" class="empty">Belum ada data.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div>
+              <h3>Hasil Setelah Diurutkan</h3>
+              <div class="table-wrap">
+                <table id="preview-after">
+                  <thead>
+                    <tr>
+                      <th>row_id</th>
+                      <th>amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td colspan="2" class="empty">Belum ada data.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <hr />
+
+        <section>
+          <div class="section-head">
             <h2>Grafik Running Time</h2>
             <div class="legend">
               <span><i class="dot iterative"></i>Iteratif</span>
