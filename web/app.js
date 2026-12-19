@@ -2,12 +2,21 @@ const form = document.getElementById("benchmark-form");
 const runButton = document.getElementById("run-button");
 const errorBox = document.getElementById("error-message");
 const sizeInput = document.getElementById("size-input");
+const scenarioInput = document.getElementById("scenario-input");
 const tableBody = document.querySelector("#result-table tbody");
 const resultMeta = document.getElementById("result-meta");
 const previewMeta = document.getElementById("preview-meta");
 const previewBeforeBody = document.querySelector("#preview-before tbody");
 const previewAfterBody = document.querySelector("#preview-after tbody");
 const chart = document.getElementById("chart");
+const theoryRows = document.getElementById("theory-rows");
+const theoryLabel = document.getElementById("theory-label");
+const theoryCase = document.getElementById("theory-case");
+const theoryBadge = document.getElementById("theory-badge");
+const theorySummary = document.getElementById("theory-summary");
+const theoryFormula = document.getElementById("theory-formula");
+const theoryAlgorithms = document.querySelector(".theory-algorithms");
+const theoryConclusion = document.getElementById("theory-conclusion");
 const algorithmInputs = [
 	document.getElementById("algo-iterative"),
 	document.getElementById("algo-recursive"),
@@ -28,6 +37,8 @@ const history = {
 	iterative: new Map(),
 	recursive: new Map(),
 };
+
+let theoryRequest = 0;
 
 function showError(message) {
 	errorBox.textContent = message;
@@ -55,6 +66,81 @@ function formatMs(value) {
 		return "-";
 	}
 	return value.toFixed(4);
+}
+
+function renderTheory(theory) {
+	if (!theory) {
+		return;
+	}
+	theoryLabel.textContent = theory.label || "-";
+	theoryCase.textContent = theory.case || "";
+	theoryBadge.textContent = theory.time_complexity || "-";
+	theoryBadge.className = `theory-badge ${theory.tone || ""}`.trim();
+	theorySummary.textContent = theory.summary || "";
+	theoryFormula.textContent = theory.formula || "";
+	theoryConclusion.textContent = theory.conclusion || "";
+
+	theoryRows.innerHTML = "";
+	for (const row of theory.rows || []) {
+		const tr = document.createElement("tr");
+		const cells = [
+			row.case,
+			row.condition,
+			row.time,
+			row.recursive_space,
+			row.iterative_space,
+		];
+		for (const text of cells) {
+			const cell = document.createElement("td");
+			cell.textContent = text;
+			tr.appendChild(cell);
+		}
+		theoryRows.appendChild(tr);
+	}
+
+	theoryAlgorithms.innerHTML = "";
+	for (const item of theory.algorithms || []) {
+		const card = document.createElement("div");
+		card.className = "theory-algorithm";
+		const label = document.createElement("span");
+		label.className = "meta";
+		label.textContent = item.label;
+		const time = document.createElement("strong");
+		time.textContent = item.time_complexity;
+		const space = document.createElement("span");
+		space.className = "meta";
+		space.textContent = `Ruang: ${item.space_complexity}`;
+		card.appendChild(label);
+		card.appendChild(time);
+		card.appendChild(space);
+		theoryAlgorithms.appendChild(card);
+	}
+}
+
+async function updateTheory(scenario) {
+	const requestId = theoryRequest + 1;
+	theoryRequest = requestId;
+	try {
+		const response = await fetch(
+			`/api/theory?scenario=${encodeURIComponent(scenario)}`,
+		);
+		const payload = await response.json();
+		if (!response.ok) {
+			if (requestId === theoryRequest) {
+				showError(
+					payload?.error || "Gagal memuat analisis kompleksitas teoretis.",
+				);
+			}
+			return;
+		}
+		if (requestId === theoryRequest) {
+			renderTheory(payload);
+		}
+	} catch {
+		if (requestId === theoryRequest) {
+			showError("Tidak dapat memuat analisis kompleksitas teoretis.");
+		}
+	}
 }
 
 function renderTable(results) {
@@ -329,6 +415,7 @@ function presetSizes(button) {
 function setFormBusy(busy) {
 	runButton.disabled = busy;
 	sizeInput.disabled = busy;
+	scenarioInput.disabled = busy;
 	for (const input of algorithmInputs) {
 		input.disabled = busy;
 	}
@@ -354,6 +441,11 @@ for (const input of algorithmInputs) {
 	});
 }
 
+scenarioInput.addEventListener("change", () => {
+	clearError();
+	updateTheory(scenarioInput.value);
+});
+
 form.addEventListener("submit", async (event) => {
 	event.preventDefault();
 	clearError();
@@ -376,7 +468,11 @@ form.addEventListener("submit", async (event) => {
 		const response = await fetch("/api/benchmark", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ sizes, algorithms }),
+			body: JSON.stringify({
+				sizes,
+				algorithms,
+				scenario: scenarioInput.value,
+			}),
 		});
 		let payload = null;
 		const contentType = response.headers.get("content-type") || "";
@@ -401,6 +497,7 @@ form.addEventListener("submit", async (event) => {
 
 		renderTable(payload.results);
 		renderPreview(payload.preview);
+		renderTheory(payload.theory);
 		const runs = Number.isInteger(payload.runs) ? payload.runs : 3;
 		const resultSizes = Array.isArray(payload.sizes)
 			? payload.sizes

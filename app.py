@@ -20,6 +20,7 @@ except ImportError:
 from flask import Flask, jsonify, render_template, request
 
 from src.benchmark import ALGORITHMS, DEFAULT_SCENARIOS, run_benchmark_case
+from src.complexity import get_theory
 from src.data_loader import (
     DEFAULT_CSV_PATH,
     Transaction,
@@ -175,7 +176,16 @@ def create_app(
             max_size=effective_max,
             dataset_size=len(dataset),
             asset_version=ASSET_VERSION,
+            theory=get_theory("random"),
         )
+
+    @app.get("/api/theory")
+    def theory() -> Any:
+        scenario = request.args.get("scenario", "random")
+        try:
+            return jsonify(get_theory(scenario))
+        except ValueError as exc:
+            return jsonify(error=str(exc)), 400
 
     @app.post("/api/benchmark")
     def benchmark() -> Any:
@@ -273,6 +283,7 @@ def create_app(
             series=series,
             runs=runs,
             preview=preview,
+            theory=get_theory(scenario),
         )
 
     return app

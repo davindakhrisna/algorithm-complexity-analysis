@@ -49,6 +49,17 @@
           </div>
 
           <div class="control">
+            <label class="label" for="scenario-input">Skenario Data</label>
+            <select id="scenario-input" name="scenario">
+              <option value="random">Acak (random)</option>
+              <option value="sorted_asc">Terurut menaik (sorted_asc)</option>
+              <option value="sorted_desc">Terurut menurun (sorted_desc)</option>
+              <option value="nearly_sorted">Hampir terurut (nearly_sorted)</option>
+            </select>
+            <p class="hint">Skenario menentukan kondisi awal data sebelum diurutkan.</p>
+          </div>
+
+          <div class="control">
             <label class="label" for="size-input">Ukuran Input (n) - Multi Input</label>
             <div class="row">
               <input
@@ -198,6 +209,70 @@
               role="img"
               aria-label="Grafik perbandingan running time Quick Sort iteratif dan rekursif"
             ></svg>
+          </div>
+        </section>
+
+        <hr />
+
+        <section>
+          <div class="section-head">
+            <h2>Kompleksitas Teoretis</h2>
+            <span class="meta">Partisi Lomuto · pivot elemen terakhir</span>
+          </div>
+          <p class="meta">
+            Kedua implementasi memakai fungsi partisi yang sama sehingga kompleksitas
+            waktunya identik. Perbedaannya terletak pada media penyimpanan submasalah.
+          </p>
+          <div class="table-wrap">
+            <table id="theory-table">
+              <thead>
+                <tr>
+                  <th>Kasus</th>
+                  <th>Kondisi</th>
+                  <th>Waktu</th>
+                  <th>Ruang Rekursif</th>
+                  <th>Ruang Iteratif</th>
+                </tr>
+              </thead>
+              <tbody id="theory-rows">
+                {% for row in theory.rows %}
+                <tr>
+                  <td>{{ row.case }}</td>
+                  <td>{{ row.condition }}</td>
+                  <td><code>{{ row.time }}</code></td>
+                  <td>{{ row.recursive_space }}</td>
+                  <td>{{ row.iterative_space }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <div class="theory-scenario">
+            <div class="theory-head">
+              <div>
+                <span class="label">Prediksi skenario</span>
+                <strong id="theory-label">{{ theory.label }}</strong>
+                <span id="theory-case" class="meta">{{ theory.case }}</span>
+              </div>
+              <span id="theory-badge" class="theory-badge {{ theory.tone }}">
+                {{ theory.time_complexity }}
+              </span>
+            </div>
+            <p id="theory-summary">{{ theory.summary }}</p>
+            <p id="theory-formula" class="meta">{{ theory.formula }}</p>
+            <div class="theory-algorithms">
+              {% for item in theory.algorithms %}
+              <div class="theory-algorithm">
+                <span class="meta">{{ item.label }}</span>
+                <strong>{{ item.time_complexity }}</strong>
+                <span class="meta">Ruang: {{ item.space_complexity }}</span>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="theory-conclusion">
+            <h3>Simpulan</h3>
+            <p id="theory-conclusion">{{ theory.conclusion }}</p>
           </div>
         </section>
       </section>

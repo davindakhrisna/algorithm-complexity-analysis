@@ -24,7 +24,12 @@ class AppTestCase(unittest.TestCase):
         self.assertIn("Sebelum Diurutkan", body)
         self.assertIn("Hasil Setelah Diurutkan", body)
         self.assertIn("Multi Input", body)
+        self.assertIn("Skenario Data", body)
         self.assertIn("Grafik Running Time", body)
+        self.assertIn("Kompleksitas Teoretis", body)
+        self.assertIn("Prediksi skenario", body)
+        self.assertIn("Simpulan", body)
+        self.assertIn("O(n log n)", body)
         self.assertNotIn("Grafik Running Time Hasil Pengujian", body)
         self.assertNotIn("Data transaksi diambil dari berkas", body)
         self.assertIn("/static/app.js?v=", body)
@@ -51,6 +56,8 @@ class AppTestCase(unittest.TestCase):
             self.assertGreaterEqual(item["time_ms"], 0.0)
             self.assertEqual(item["n"], 100)
         self.assertEqual(len(payload["series"]), 2)
+        self.assertEqual(payload["theory"]["scenario"], "random")
+        self.assertEqual(payload["theory"]["time_complexity"], "O(n log n)")
         preview = payload["preview"]
         self.assertEqual(preview["source"], "creditcard.csv")
         self.assertEqual(preview["dataset_size"], 1500)
@@ -106,6 +113,31 @@ class AppTestCase(unittest.TestCase):
         payload = response.get_json()
         self.assertEqual(payload["results"][0]["status"], "gagal (RecursionError)")
         self.assertEqual(payload["series"][0]["points"], [])
+        self.assertEqual(payload["theory"]["scenario"], "sorted_asc")
+        self.assertEqual(payload["theory"]["time_complexity"], "O(n²)")
+
+    def test_theory_endpoint_returns_scenario_analysis(self) -> None:
+        response = self.client.get("/api/theory")
+        self.assertEqual(response.status_code, 200)
+        payload = response.get_json()
+        self.assertEqual(payload["scenario"], "random")
+        self.assertEqual(payload["time_complexity"], "O(n log n)")
+        self.assertEqual(
+            {item["algorithm"] for item in payload["algorithms"]},
+            {"iterative", "recursive"},
+        )
+
+        worst = self.client.get("/api/theory?scenario=sorted_asc")
+        self.assertEqual(worst.status_code, 200)
+        worst_payload = worst.get_json()
+        self.assertEqual(worst_payload["time_complexity"], "O(n²)")
+        self.assertIn("n(n - 1) / 2", worst_payload["formula"])
+
+    def test_theory_endpoint_rejects_unknown_scenario(self) -> None:
+        response = self.client.get("/api/theory?scenario=unknown")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("error", response.get_json())
 
     def test_benchmark_endpoint_rejects_invalid_inputs(self) -> None:
         invalid_payloads = [

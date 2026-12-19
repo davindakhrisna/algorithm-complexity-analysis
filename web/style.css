@@ -116,6 +116,7 @@ code {
 
 input[type="text"],
 input[type="number"],
+select,
 button {
   font: inherit;
   color: inherit;
@@ -123,6 +124,10 @@ button {
   border: 1px solid #ccc;
   border-radius: 6px;
   background: #fff;
+}
+
+select {
+  width: min(100%, 280px);
 }
 
 input[type="number"] {
@@ -281,6 +286,94 @@ td.empty {
   fill: #6b7280;
   font-size: 14px;
   text-anchor: middle;
+}
+
+.theory-scenario {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #fbfbf9;
+}
+
+.theory-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.theory-head > div {
+  display: grid;
+  gap: 2px;
+}
+
+.theory-scenario p {
+  margin: 0;
+}
+
+.theory-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.theory-badge.average {
+  background: #e8f4ff;
+  border-color: #b6d8f7;
+  color: #1d4ed8;
+}
+
+.theory-badge.worst {
+  background: #fdecee;
+  border-color: #f2b8c2;
+  color: #9c1f33;
+}
+
+.theory-badge.risk {
+  background: #fff7e6;
+  border-color: #f0d08a;
+  color: #8a5a00;
+}
+
+.theory-algorithms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.theory-algorithm {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.theory-conclusion {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #eee;
+}
+
+.theory-conclusion h3 {
+  margin: 0 0 4px;
+  font-size: 0.92rem;
+}
+
+.theory-conclusion p {
+  margin: 0;
 }
 
 @media (max-width: 520px) {
