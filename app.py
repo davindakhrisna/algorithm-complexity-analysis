@@ -127,10 +127,18 @@ def create_app(
     app.config["DATASET_SIZE"] = len(dataset)
     app.config["MAX_SIZE"] = effective_max
     app.config["RUNS"] = DEFAULT_RUNS
+    sample_transactions = ", ".join(
+        f"({row_id}, {amount:g})" for row_id, amount in dataset[:5]
+    )
 
     @app.get("/")
     def index() -> Any:
-        return render_template("index.html", max_size=effective_max)
+        return render_template(
+            "index.html",
+            max_size=effective_max,
+            dataset_size=len(dataset),
+            sample_transactions=sample_transactions,
+        )
 
     @app.post("/api/benchmark")
     def benchmark() -> Any:

@@ -14,6 +14,33 @@
       </header>
 
       <section class="card">
+        <section class="dataset">
+          <div class="section-head">
+            <h2>Dataset</h2>
+            <span class="meta">Credit Card Fraud Detection (Kaggle)</span>
+          </div>
+          <p>
+            Data transaksi diambil dari berkas <code>creditcard.csv</code>
+            kolom <code>Amount</code> dan direpresentasikan sebagai pasangan
+            <code>(row_id, amount)</code>.
+          </p>
+          <div class="dataset-stats">
+            <div class="dataset-stat">
+              <span class="meta">Total transaksi dimuat</span>
+              <strong>{{ dataset_size }} baris</strong>
+            </div>
+            <div class="dataset-stat">
+              <span class="meta">Maksimal input web</span>
+              <strong>{{ max_size }} baris</strong>
+            </div>
+          </div>
+          <p class="meta">
+            Contoh data: <code>{{ sample_transactions }}</code>
+          </p>
+        </section>
+
+        <hr />
+
         <form id="benchmark-form" novalidate>
           <div class="control">
             <span class="label">Algoritma</span>
