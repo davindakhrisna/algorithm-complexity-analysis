@@ -26,9 +26,7 @@ Perbedaan keduanya terletak pada mekanisme eksekusinya. Versi rekursif memanggil
 
 ## Grafik Running Time
 
-![Grafik perbandingan running time](results/benchmark_chart.svg)
-
-Data hasil pengujian secara lengkap tersedia pada berkas `results/benchmark_results.csv`.
+Grafik perbandingan running time dan data hasil pengujian lengkap dihasilkan dengan menjalankan `python -m src.benchmark` ke folder `results/`.
 
 ## Analisis
 
