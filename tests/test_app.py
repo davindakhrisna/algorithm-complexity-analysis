@@ -23,17 +23,15 @@ class AppTestCase(unittest.TestCase):
         self.assertIn("Data dari Dataset", body)
         self.assertIn("Sebelum Diurutkan", body)
         self.assertIn("Hasil Setelah Diurutkan", body)
-        self.assertIn("Grafik Running Time Hasil Pengujian", body)
-        self.assertIn("/results/benchmark_chart.svg", body)
-        self.assertIn("/static/app.js", body)
-        self.assertIn("/static/style.css", body)
+        self.assertIn("Multi Input", body)
+        self.assertIn("Grafik Running Time", body)
+        self.assertNotIn("Grafik Running Time Hasil Pengujian", body)
+        self.assertNotIn("Data transaksi diambil dari berkas", body)
+        self.assertIn("/static/app.js?v=", body)
+        self.assertIn("/static/style.css?v=", body)
         self.assertNotIn("cdn", body.lower())
         response.close()
-        for asset in (
-            "/static/app.js",
-            "/static/style.css",
-            "/results/benchmark_chart.svg",
-        ):
+        for asset in ("/static/app.js", "/static/style.css"):
             with self.subTest(asset=asset):
                 asset_response = self.client.get(asset)
                 self.assertEqual(asset_response.status_code, 200)
@@ -76,6 +74,24 @@ class AppTestCase(unittest.TestCase):
         self.assertEqual(len(payload["results"]), 1)
         self.assertEqual(payload["results"][0]["algorithm"], "iterative")
 
+    def test_benchmark_endpoint_supports_multiple_sizes(self) -> None:
+        response = self.client.post(
+            "/api/benchmark",
+            json={"sizes": [100, 50, 100], "algorithms": ["iterative", "recursive"]},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.get_json()
+        self.assertEqual(payload["sizes"], [50, 100])
+        self.assertEqual(len(payload["results"]), 4)
+        self.assertEqual(
+            [item["n"] for item in payload["results"]],
+            [50, 50, 100, 100],
+        )
+        self.assertEqual(payload["preview"]["sample_size"], 100)
+        for series in payload["series"]:
+            self.assertEqual([point["n"] for point in series["points"]], [50, 100])
+
     def test_benchmark_endpoint_reports_recursion_error(self) -> None:
         response = self.client.post(
             "/api/benchmark",
@@ -103,6 +119,10 @@ class AppTestCase(unittest.TestCase):
             {"n": 10, "algorithms": []},
             {"n": 10, "algorithms": ["merge"]},
             {"n": 10, "scenario": "unknown"},
+            {"sizes": []},
+            {"sizes": "100"},
+            {"sizes": [0]},
+            {"sizes": [2000]},
         ]
         for payload in invalid_payloads:
             with self.subTest(payload=payload):

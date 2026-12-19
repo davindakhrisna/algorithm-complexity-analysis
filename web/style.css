@@ -114,6 +114,7 @@ code {
   cursor: pointer;
 }
 
+input[type="text"],
 input[type="number"],
 button {
   font: inherit;
@@ -126,6 +127,10 @@ button {
 
 input[type="number"] {
   width: 120px;
+}
+
+input[type="text"] {
+  width: min(100%, 420px);
 }
 
 button {
@@ -237,12 +242,6 @@ td.empty {
 
 .dot.recursive {
   background: #d9485f;
-}
-
-.precomputed-chart img {
-  display: block;
-  width: 100%;
-  height: auto;
 }
 
 .chart-wrap {

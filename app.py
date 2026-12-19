@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import tempfile
 import threading
 from collections.abc import Sequence
@@ -16,7 +17,7 @@ try:
 except ImportError:
     msvcrt = None
 
-from flask import Flask, jsonify, render_template, request, send_from_directory
+from flask import Flask, jsonify, render_template, request
 
 from src.benchmark import ALGORITHMS, DEFAULT_SCENARIOS, run_benchmark_case
 from src.data_loader import (
@@ -28,12 +29,23 @@ from src.data_loader import (
 
 BASE_DIR = Path(__file__).resolve().parent
 WEB_DIR = BASE_DIR / "web"
-RESULTS_DIR = BASE_DIR / "results"
 DEFAULT_DATASET_PATH = BASE_DIR / DEFAULT_CSV_PATH
 MAX_WEB_SIZE = 10000
 DEFAULT_RUNS = 3
 PREVIEW_LIMIT = 5
 LOCK_PATH = Path(tempfile.gettempdir()) / f"{BASE_DIR.name}-benchmark.lock"
+
+
+def _asset_version() -> str:
+    digest = hashlib.sha256()
+    for name in ("app.js", "style.css"):
+        path = WEB_DIR / name
+        if path.is_file():
+            digest.update(path.read_bytes())
+    return digest.hexdigest()[:12]
+
+
+ASSET_VERSION = _asset_version()
 
 
 def _serialize_preview(transactions: Sequence[Transaction]) -> list[dict[str, Any]]:
@@ -100,8 +112,7 @@ def _parse_algorithms(payload: dict[str, Any]) -> list[str]:
     return seen
 
 
-def _parse_size(payload: dict[str, Any], max_size: int) -> int:
-    raw = payload.get("n")
+def _parse_size_value(raw: Any, max_size: int) -> int:
     if raw is None or raw == "":
         raise ValueError("Ukuran input n wajib diisi.")
     if isinstance(raw, bool):
@@ -119,6 +130,22 @@ def _parse_size(payload: dict[str, Any], max_size: int) -> int:
             f"Ukuran input n terlalu besar; maksimal {max_size} baris dataset."
         )
     return n
+
+
+def _parse_sizes(payload: dict[str, Any], max_size: int) -> list[int]:
+    raw = payload.get("sizes")
+    if raw is None:
+        return [_parse_size_value(payload.get("n"), max_size)]
+    if not isinstance(raw, list):
+        raise TypeError("Ukuran input sizes harus berupa daftar.")
+    if not raw:
+        raise ValueError("Isi minimal satu ukuran input.")
+    sizes: list[int] = []
+    for item in raw:
+        n = _parse_size_value(item, max_size)
+        if n not in sizes:
+            sizes.append(n)
+    return sorted(sizes)
 
 
 def create_app(
@@ -147,11 +174,8 @@ def create_app(
             "index.html",
             max_size=effective_max,
             dataset_size=len(dataset),
+            asset_version=ASSET_VERSION,
         )
-
-    @app.get("/results/<path:filename>")
-    def results_file(filename: str) -> Any:
-        return send_from_directory(RESULTS_DIR, filename)
 
     @app.post("/api/benchmark")
     def benchmark() -> Any:
@@ -160,7 +184,7 @@ def create_app(
             return jsonify(error="Body request harus berupa JSON."), 400
 
         try:
-            n = _parse_size(payload, effective_max)
+            sizes = _parse_sizes(payload, effective_max)
             algorithms = _parse_algorithms(payload)
             scenario = payload.get("scenario", "random")
             if not isinstance(scenario, str) or scenario not in DEFAULT_SCENARIOS:
@@ -185,25 +209,32 @@ def create_app(
             )
         runs = int(app.config["RUNS"])
         try:
-            scenario_data = generate_scenario(dataset, n, scenario=scenario, seed=42)
+            preview_n = max(sizes)
+            scenario_data = generate_scenario(
+                dataset, preview_n, scenario=scenario, seed=42
+            )
             preview = {
                 "source": "creditcard.csv",
                 "dataset_size": len(dataset),
                 "scenario": scenario,
-                "sample_size": n,
+                "sample_size": preview_n,
                 "before": _serialize_preview(scenario_data),
                 "after": _serialize_preview(
                     sorted(scenario_data, key=lambda pair: pair[1])
                 ),
             }
-            results = run_benchmark_case(
-                dataset,
-                n,
-                scenario=scenario,
-                algorithms=algorithms,
-                runs=runs,
-                aggregate="median",
-            )
+            results: list[dict[str, Any]] = []
+            for n in sizes:
+                results.extend(
+                    run_benchmark_case(
+                        dataset,
+                        n,
+                        scenario=scenario,
+                        algorithms=algorithms,
+                        runs=runs,
+                        aggregate="median",
+                    )
+                )
         finally:
             _release_file_lock(file_lock)
             benchmark_lock.release()
@@ -223,19 +254,21 @@ def create_app(
                 }
             )
 
+        series_points: dict[str, list[dict[str, Any]]] = {
+            algorithm: [] for algorithm in algorithms
+        }
+        for result in serialized:
+            if result["status"] == "OK":
+                series_points[result["algorithm"]].append(
+                    {"n": result["n"], "time_ms": result["time_ms"]}
+                )
         series = [
-            {
-                "algorithm": result["algorithm"],
-                "points": (
-                    []
-                    if result["status"] != "OK"
-                    else [{"n": n, "time_ms": result["time_ms"]}]
-                ),
-            }
-            for result in serialized
+            {"algorithm": algorithm, "points": series_points[algorithm]}
+            for algorithm in algorithms
         ]
         return jsonify(
-            n=n,
+            n=sizes[0],
+            sizes=sizes,
             results=serialized,
             series=series,
             runs=runs,

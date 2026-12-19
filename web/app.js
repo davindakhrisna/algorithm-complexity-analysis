@@ -286,6 +286,46 @@ function renderChart() {
 	}
 }
 
+function parseSizes(rawValue) {
+	const tokens = rawValue
+		.split(/[\s,]+/)
+		.map((token) => token.trim())
+		.filter(Boolean);
+	if (tokens.length === 0) {
+		showError("Ukuran input n wajib diisi.");
+		return null;
+	}
+	const sizes = [];
+	for (const token of tokens) {
+		if (!/^\d+$/.test(token)) {
+			showError("Ukuran input n harus berupa bilangan bulat minimal 1.");
+			return null;
+		}
+		const n = Number(token);
+		if (!Number.isInteger(n) || n < 1) {
+			showError("Ukuran input n harus berupa bilangan bulat minimal 1.");
+			return null;
+		}
+		if (n > maxSize) {
+			showError(
+				`Ukuran input n terlalu besar; maksimal ${maxSize.toLocaleString("id-ID")}.`,
+			);
+			return null;
+		}
+		if (!sizes.includes(n)) {
+			sizes.push(n);
+		}
+	}
+	return sizes.sort((a, b) => a - b);
+}
+
+function presetSizes(button) {
+	return (button.dataset.sizes || "")
+		.split(",")
+		.map((value) => Number(value.trim()))
+		.filter((value) => Number.isInteger(value) && value >= 1);
+}
+
 function setFormBusy(busy) {
 	runButton.disabled = busy;
 	sizeInput.disabled = busy;
@@ -293,14 +333,16 @@ function setFormBusy(busy) {
 		input.disabled = busy;
 	}
 	document.querySelectorAll(".preset").forEach((button) => {
-		button.disabled = busy || Number(button.dataset.size) > maxSize;
+		const sizes = presetSizes(button);
+		button.disabled = busy || sizes.some((value) => value > maxSize);
 	});
 }
 
 document.querySelectorAll(".preset").forEach((button) => {
-	button.disabled = Number(button.dataset.size) > maxSize;
+	const sizes = presetSizes(button);
+	button.disabled = sizes.some((value) => value > maxSize);
 	button.addEventListener("click", () => {
-		sizeInput.value = button.dataset.size;
+		sizeInput.value = sizes.join(",");
 		clearError();
 	});
 });
@@ -322,20 +364,8 @@ form.addEventListener("submit", async (event) => {
 		return;
 	}
 
-	const rawSize = sizeInput.value.trim();
-	if (rawSize === "") {
-		showError("Ukuran input n wajib diisi.");
-		return;
-	}
-	const n = Number(rawSize);
-	if (!Number.isInteger(n) || n < 1) {
-		showError("Ukuran input n harus berupa bilangan bulat minimal 1.");
-		return;
-	}
-	if (n > maxSize) {
-		showError(
-			`Ukuran input n terlalu besar; maksimal ${maxSize.toLocaleString("id-ID")}.`,
-		);
+	const sizes = parseSizes(sizeInput.value);
+	if (!sizes) {
 		return;
 	}
 
@@ -346,7 +376,7 @@ form.addEventListener("submit", async (event) => {
 		const response = await fetch("/api/benchmark", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ n, algorithms }),
+			body: JSON.stringify({ sizes, algorithms }),
 		});
 		let payload = null;
 		const contentType = response.headers.get("content-type") || "";
@@ -372,7 +402,13 @@ form.addEventListener("submit", async (event) => {
 		renderTable(payload.results);
 		renderPreview(payload.preview);
 		const runs = Number.isInteger(payload.runs) ? payload.runs : 3;
-		resultMeta.textContent = `n=${payload.n} (median ${runs} run).`;
+		const resultSizes = Array.isArray(payload.sizes)
+			? payload.sizes
+			: [payload.n];
+		resultMeta.textContent =
+			resultSizes.length > 1
+				? `${resultSizes.length} ukuran input (${resultSizes[0]}–${resultSizes[resultSizes.length - 1]}) (median ${runs} run).`
+				: `n=${resultSizes[0]} (median ${runs} run).`;
 
 		for (const result of payload.results) {
 			if (result.status === "OK") {

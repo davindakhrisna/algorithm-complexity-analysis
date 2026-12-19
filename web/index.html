@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Quick Sort: Iteratif vs Rekursif</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=asset_version) }}" />
   </head>
   <body data-max-size="{{ max_size }}">
     <main class="container">
@@ -19,11 +19,6 @@
             <h2>Dataset</h2>
             <span class="meta">Credit Card Fraud Detection (Kaggle)</span>
           </div>
-          <p>
-            Data transaksi diambil dari berkas <code>creditcard.csv</code>
-            kolom <code>Amount</code> dan direpresentasikan sebagai pasangan
-            <code>(row_id, amount)</code>.
-          </p>
           <div class="dataset-stats">
             <div class="dataset-stat">
               <span class="meta">Total transaksi dimuat</span>
@@ -54,24 +49,47 @@
           </div>
 
           <div class="control">
-            <label class="label" for="size-input">Ukuran Input (n)</label>
+            <label class="label" for="size-input">Ukuran Input (n) — Multi Input</label>
             <div class="row">
               <input
-                type="number"
+                type="text"
                 id="size-input"
-                name="n"
-                min="1"
-                max="{{ max_size }}"
-                step="1"
-                value="1000"
+                name="sizes"
+                value="1000,2000,3000,4000,5000,6000,7000,8000,9000,10000"
                 inputmode="numeric"
+                placeholder="1000, 2000, 5000, 10000"
               />
-              <button type="button" class="preset" data-size="10">10</button>
-              <button type="button" class="preset" data-size="100">100</button>
-              <button type="button" class="preset" data-size="1000">1.000</button>
-              <button type="button" class="preset" data-size="10000">10.000</button>
             </div>
-            <p class="hint">Rentang 1 sampai {{ max_size }} baris transaksi.</p>
+            <div class="row">
+              <button
+                type="button"
+                class="preset"
+                data-sizes="1000,2000,3000,4000,5000,6000,7000,8000,9000,10000"
+              >
+                1.000–10.000
+              </button>
+              <button
+                type="button"
+                class="preset"
+                data-sizes="1000,2000,5000,10000"
+              >
+                1k, 2k, 5k, 10k
+              </button>
+              <button
+                type="button"
+                class="preset"
+                data-sizes="1000,5000,10000"
+              >
+                1k, 5k, 10k
+              </button>
+              <button type="button" class="preset" data-sizes="100,1000,5000,10000">
+                100–10.000
+              </button>
+            </div>
+            <p class="hint">
+              Pisahkan beberapa ukuran dengan koma. Rentang 1 sampai {{ max_size }}
+              baris transaksi.
+            </p>
           </div>
 
           <div class="row">
@@ -182,24 +200,9 @@
             ></svg>
           </div>
         </section>
-
-        <hr />
-
-        <section>
-          <div class="section-head">
-            <h2>Grafik Running Time Hasil Pengujian</h2>
-            <span class="meta">Sumber: results/benchmark_results.csv</span>
-          </div>
-          <div class="chart-wrap precomputed-chart">
-            <img
-              src="{{ url_for('results_file', filename='benchmark_chart.svg') }}"
-              alt="Grafik perbandingan running time Quick Sort iteratif dan rekursif dari results/benchmark_results.csv"
-            />
-          </div>
-        </section>
       </section>
     </main>
 
-    <script src="{{ url_for('static', filename='app.js') }}"></script>
+    <script src="{{ url_for('static', filename='app.js', v=asset_version) }}"></script>
   </body>
 </html>

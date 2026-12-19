@@ -16,7 +16,7 @@ Studi kasus yang diambil adalah pengurutan nominal transaksi (`Amount`) dari dat
 
 Halaman web memuat `creditcard.csv` di sisi server. Kolom yang digunakan hanya `Amount`, lalu setiap baris diubah menjadi pasangan `(row_id, amount)`. Total baris yang dimuat ditampilkan langsung pada halaman web.
 
-Saat tombol **Jalankan Benchmark** ditekan, browser mengirim ukuran `n` dan skenario ke endpoint `/api/benchmark`. Server mengambil sampel sebanyak `n` transaksi dari dataset tersebut (`random`, `sorted_asc`, `sorted_desc`, atau `nearly_sorted`), kemudian menjalankan Quick Sort iteratif dan rekursif pada sampel tersebut. Setelah benchmark selesai, halaman web menampilkan tabel **Data dari Dataset** berisi lima transaksi pertama sebelum diurutkan dan hasil setelah diurutkan. Dengan demikian, data yang diurutkan pada setiap benchmark benar-benar berasal dari dataset Credit Card Fraud Detection, bukan data terpisah dari dataset.
+Saat tombol **Jalankan Benchmark** ditekan, browser mengirim satu atau beberapa ukuran `n` (multi input, dipisahkan koma) ke endpoint `/api/benchmark`. Server mengambil sampel sebanyak `n` transaksi dari dataset tersebut (`random`, `sorted_asc`, `sorted_desc`, atau `nearly_sorted`), kemudian menjalankan Quick Sort iteratif dan rekursif pada sampel tersebut untuk setiap ukuran input yang dipilih. Setelah benchmark selesai, halaman web menampilkan tabel hasil untuk semua ukuran input dan tabel **Data dari Dataset** berisi lima transaksi pertama sebelum diurutkan dan hasil setelah diurutkan. Dengan demikian, data yang diurutkan pada setiap benchmark benar-benar berasal dari dataset Credit Card Fraud Detection, bukan data terpisah dari dataset.
 
 ## Algoritma
 
